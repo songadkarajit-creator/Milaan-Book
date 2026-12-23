@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>मिलान-बुक (Milan-Book) — यश सोफ्टेक</title>
+  <meta name="theme-color" content="#15803d" />
+  <style>
+    :root { --primary: #15803d; --bg: #f3f6f4; --card: #ffffff; --text: #111827; --muted: #6b7280; --border: #d1d5db; --danger: #b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; background: var(--bg); color: var(--text); }
+    header { background: var(--primary); color: #fff; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand img { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; background: #fff; border: 2px solid #fde68a; }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand small { opacity: 0.92; display: block; font-size: 0.8rem; }
+    .container { max-width: 1180px; margin: 18px auto; padding: 0 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 7px; font-size: 0.95rem; background: #fff; }
+    button { background: var(--primary); color: #fff; border: none; padding: 9px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+    button.secondary { background: #374151; }
+    button.outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tab-btn { background: #e5e7eb; color: #111827; }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; }
+    th { background: #f9fafb; }
+    .alert-warn { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+    .alert-err { background: #fee2e2; border: 1px solid #ef4444; color: #7f1d1d; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
+    .hidden { display: none !important; }
+    .voucher-print { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      .voucher-print, .voucher-print * { visibility: visible; }
+      .voucher-print { display: block !important; position: fixed; inset: 0; background: #fff; padding: 20px; color: #000; }
+      .sig-grid { display: flex; justify-content: space-between; margin-top: 56px; gap: 24px; }
+      .sig-box { width: 45%; border-top: 1px solid #000; text-align: center; padding-top: 6px; font-weight: 600; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <img id="hdrLogo" src="logo.png" alt="Milan-Book Logo" onerror="this.style.display='none'" />
+      <div>
+        <h1 id="hdrTitle">मिलान-बुक (Milan-Book)</h1>
+        <small id="hdrSub">यश सोफ्टेक प्रस्तुत</small>
+      </div>
+    </div>
+    <div class="row-actions">
+      <select id="langSel" onchange="setLang(this.value)" style="width:auto;padding:6px 8px;">
+        <option value="mr">मराठी</option>
+        <option value="hi">हिन्दी</option>
+        <option value="en">English</option>
+      </select>
+      <button class="outline" style="background:#fff;" onclick="pingApi()" data-i18n="ping">Ping Test</button>
+      <button id="btnLogout" class="secondary hidden" onclick="logout()" data-i18n="logout">Logout</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="statusBanner" class="hidden"></div>
+
+    <!-- LOGIN -->
+    <div id="loginView" class="card">
+      <h2 style="margin-top:0;" data-i18n="loginTitle">लॉगिन (युनिक कोड) / Admin Panel</h2>
+      <div class="grid">
+        <div>
+          <label data-i18n="codeLabel">ग्राहक युनिक कोड</label>
+          <input id="loginCode" placeholder="NAMKEEN01" />
+        </div>
+        <div class="row-actions" style="align-items:flex-end;">
+          <button onclick="tenantLogin()" data-i18n="loginBtn">Login</button>
+          <button class="secondary" onclick="toggleAdminAuth()" data-i18n="adminLoginBtn">Admin Login</button>
+        </div>
+      </div>
+      <div id="adminAuthBox" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+        <div class="row-actions">
+          <input id="adminPass" type="password" placeholder="Admin Passcode" style="max-width:260px;" />
+          <button onclick="adminLoadUsers()" data-i18n="openAdmin">अॅडमिन पॅनेल उघडा</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="adminView" class="card hidden">
+      <div class="row-actions" style="justify-content:space-between;">
+        <h2 style="margin:0;" data-i18n="adminTitle">यश सोफ्टेक — Admin Panel</h2>
+        <button class="secondary" onclick="closeAdmin()" data-i18n="closeBtn">बाहेर पडा</button>
+      </div>
+      <hr />
+      <div class="grid">
+        <div><label>Unique Code*</label><input id="uCode" placeholder="NAMKEEN01" /></div>
+        <div><label>Firm Name</label><input id="uFirm" /></div>
+        <div><label>Owner Name</label><input id="uOwner" /></div>
+        <div><label>Phone</label><input id="uPhone" /></div>
+        <div><label>Address</label><input id="uAddr" /></div>
+        <div><label>GSTIN</label><input id="uGstin" /></div>
+        <div><label>FSSAI</label><input id="uFssai" /></div>
+        <div><label>Theme Color</label><input id="uColor" type="color" value="#15803d" /></div>
+        <div><label>Logo URL</label><input id="uLogo" value="logo.png" /></div>
+        <div>
+          <label>Device Mode</label>
+          <select id="uDevMode">
+            <option value="BOTH">BOTH</option>
+            <option value="MOBILE">MOBILE</option>
+            <option value="DESKTOP">DESKTOP</option>
+          </select>
+        </div>
+        <div>
+          <label>Plan</label>
+          <select id="uPlan">
+            <option value="MONTHLY">MONTHLY (30d)</option>
+            <option value="QUARTERLY">QUARTERLY (90d)</option>
+            <option value="HALF_YEARLY">HALF_YEARLY (180d)</option>
+            <option value="YEARLY">YEARLY (365d)</option>
+          </select>
+        </div>
+        <div>
+          <label>Rate Method</label>
+          <select id="uRateMethod"><option value="AVG">AVG</option><option value="LAST">LAST</option></select>
+        </div>
+        <div>
+          <label>Hide Rates</label>
+          <select id="uHideRates"><option value="NO">NO</option><option value="YES">YES</option></select>
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="uStatus"><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option></select>
+        </div>
+      </div>
+      <div class="row-actions" style="margin-top:12px;">
+        <button onclick="adminSaveUser()" data-i18n="saveUser">ग्राहक सेव्ह / रिन्यू करा</button>
+      </div>
+      <div style="overflow:auto;margin-top:16px;">
+        <table>
+          <thead><tr><th>Code</th><th>Firm</th><th>Plan</th><th>Expiry</th><th>Devices</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="adminUsersBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- APP -->
+    <div id="appView" class="hidden">
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('inv', this)" data-i18n="tabInv">इन्व्हेंटरी व किंमत</button>
+        <button class="tab-btn" onclick="switchTab('bom', this)" data-i18n="tabBom">फॉरम्युला</button>
+        <button class="tab-btn" onclick="switchTab('issue', this)" data-i18n="tabIssue">इश्यू व प्रिंट</button>
+        <button class="tab-btn" onclick="switchTab('prod', this)" data-i18n="tabProd">उत्पादन व मिलान</button>
+        <button class="tab-btn" onclick="switchTab('close', this)" data-i18n="tabClose">रोजचा क्लोजिंग</button>
+        <button class="tab-btn" onclick="exportCsv()">CSV</button>
+      </div>
+
+      <div id="tab-inv" class="card">
+        <h3 data-i18n="stockInTitle">कच्चा माल Stock In</h3>
+        <div class="grid">
+          <div><label data-i18n="dateLbl">तारीख</label><input id="invDate" type="date" /></div>
+          <div><label data-i18n="rawLbl">कच्चा माल</label><input id="invRaw" /></div>
+          <div><label data-i18n="unitLbl">युनिट</label><input id="invUnit" value="kg" /></div>
+          <div><label data-i18n="qtyLbl">प्रमाण</label><input id="invQty" type="number" step="0.01" /></div>
+          <div><label data-i18n="rateLbl">दर ₹</label><input id="invRate" type="number" step="0.01" /></div>
+          <div style="display:flex;align-items:flex-end;"><button onclick="submitStockIn()" data-i18n="addStockBtn">जमा करा</button></div>
+        </div>
+        <div style="overflow:auto;margin-top:14px;">
+          <table>
+            <thead><tr><th data-i18n="rawLbl">कच्चा माल</th><th data-i18n="unitLbl">युनिट</th><th data-i18n="balLbl">शिल्लक</th><th class="rate-col" data-i18n="avgRateLbl">सरासरी दर</th><th class="rate-col" data-i18n="totValLbl">एकूण रक्कम</th></tr></thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-bom" class="card hidden">
+        <h3 data-i18n="bomTitle">नमकीन फॉरम्युला (प्रति किलो)</h3>
+        <div class="grid">
+          <div><label data-i18n="prodLbl">वस्तू</label><input id="bomProd" /></div>
+          <div><label data-i18n="rawLbl">कच्चा माल</label><input id="bomRaw" /></div>
+          <div><label data-i18n="perKgLbl">प्रति किलो प्रमाण</label><input id="bomQty" type="number" step="0.001" /></div>
+          <div style="display:flex;align-items:flex-end;"><button onclick="submitFormula()" data-i18n="saveBomBtn">सेव्ह</button></div>
+        </div>
+        <div style="overflow:auto;margin-top:14px;">
+          <table><thead><tr><th data-i18n="prodLbl">वस्तू</th><th data-i18n="rawLbl">कच्चा माल</th><th data-i18n="perKgLbl">प्रति किलो</th></tr></thead><tbody id="bomBody"></tbody></table>
+        </div>
+      </div>
+
+      <div id="tab-issue" class="card hidden">
+        <h3 data-i18n="issueTitle">कच्चा माल इश्यू व्हॉऊचर</h3>
+        <div class="grid">
+          <div><label data-i18n="dateLbl">तारीख</label><input id="issDate" type="date" /></div>
+          <div><label data-i18n="prodLbl">वस्तू</label><input id="issProd" oninput="autoFillFromBom()" /></div>
+          <div><label data-i18n="issuedToLbl">कोणाच्या नावे</label><input id="issTo" /></div>
+          <div><label data-i18n="batchKgLbl">बॅच (kg)</label><input id="issBatchKg" type="number" step="0.1" value="10" oninput="autoFillFromBom()" /></div>
+        </div>
+        <div style="overflow:auto;margin-top:12px;">
+          <table><thead><tr><th data-i18n="rawLbl">कच्चा माल</th><th data-i18n="qtyLbl">Qty</th><th class="rate-col" data-i18n="rateLbl">Rate</th><th class="rate-col" data-i18n="amtLbl">Amount</th></tr></thead><tbody id="issItemsBody"></tbody></table>
+        </div>
+        <div class="row-actions" style="margin-top:12px;">
+          <button onclick="submitIssue()" data-i18n="issueBtn">इश्यू व स्टॉक वजा करा</button>
+          <button class="outline" onclick="printLastVoucher()" data-i18n="printBtn">प्रिंट (सह्यांसह)</button>
+        </div>
+      </div>
+
+      <div id="tab-prod" class="card hidden">
+        <h3 data-i18n="prodTitle">उत्पादन नोंद व मिलान</h3>
+        <div class="grid">
+          <div><label data-i18n="dateLbl">तारीख</label><input id="prodDate" type="date" /></div>
+          <div><label>Voucher No</label><input id="prodVoucher" /></div>
+          <div><label data-i18n="prodLbl">वस्तू</label><input id="prodName" /></div>
+          <div><label data-i18n="expLbl">अपेक्षित (kg)</label><input id="prodExp" type="number" step="0.01" /></div>
+          <div><label data-i18n="actLbl">प्रत्यक्ष (kg)</label><input id="prodAct" type="number" step="0.01" /></div>
+          <div><label data-i18n="costLbl">खर्च ₹</label><input id="prodCost" type="number" step="0.01" /></div>
+          <div style="display:flex;align-items:flex-end;"><button onclick="submitProduction()" data-i18n="saveBtn">सेव्ह</button></div>
+        </div>
+        <div style="overflow:auto;margin-top:14px;">
+          <table><thead><tr><th>Batch</th><th data-i18n="dateLbl">तारीख</th><th data-i18n="prodLbl">वस्तू</th><th data-i18n="expLbl">अपेक्षित</th><th data-i18n="actLbl">प्रत्यक्ष</th><th>घट</th><th>घट %</th><th class="rate-col">₹/kg</th></tr></thead><tbody id="prodBody"></tbody></table>
+        </div>
+      </div>
+
+      <div id="tab-close" class="card hidden">
+        <h3 data-i18n="closeTitle">रोजचा शिल्लक माल (Daily Closing)</h3>
+        <div style="overflow:auto;">
+          <table><thead><tr><th data-i18n="dateLbl">तारीख</th><th data-i18n="rawLbl">कच्चा माल</th><th data-i18n="unitLbl">युनिट</th><th data-i18n="balLbl">शिल्लक</th><th class="rate-col" data-i18n="avgRateLbl">दर</th><th class="rate-col" data-i18n="totValLbl">मूल्य</th></tr></thead><tbody id="closeBody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="voucherPrint" class="voucher-print"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbyhpsvFlq4of292sfqU5brptVqY9-3PWSSfVIa9jKfe0hZplo6M2w0ux3p7D3Qgrj4E/exec";
+    const SUPPORT_PHONES = "9423333443 / 7972025702 / 8805765379";
+
+    const I18N = {
+      mr: {
+        ping: "पिंग टेस्ट", logout: "बाहेर पडा", loginTitle: "लॉगिन (युनिक कोड) / Admin Panel",
+        codeLabel: "ग्राहक युनिक कोड", loginBtn: "लॉगिन", adminLoginBtn: "अॅडमिन लॉगिन",
+        openAdmin: "अॅडमिन पॅनेल उघडा", adminTitle: "यश सोफ्टेक — Admin Panel", closeBtn: "बंद करा",
+        saveUser: "ग्राहक सेव्ह / रिन्यू करा", tabInv: "इन्व्हेंटरी व किंमत", tabBom: "फॉरम्युला",
+        tabIssue: "इश्यू व प्रिंट", tabProd: "उत्पादन व मिलान", tabClose: "रोजचा क्लोजिंग",
+        stockInTitle: "कच्चा माल Stock In", dateLbl: "तारीख", rawLbl: "कच्चा माल", unitLbl: "युनिट",
+        qtyLbl: "प्रमाण", rateLbl: "दर ₹", addStockBtn: "जमा करा", balLbl: "शिल्लक",
+        avgRateLbl: "सरासरी दर", totValLbl: "एकूण रक्कम", bomTitle: "नमकीन फॉरम्युला (प्रति किलो)",
+        prodLbl: "वस्तू", perKgLbl: "प्रति किलो", saveBomBtn: "सेव्ह", issueTitle: "कच्चा माल इश्यू व्हॉऊचर",
+        issuedToLbl: "कोणाच्या नावे", batchKgLbl: "बॅच (kg)", amtLbl: "रक्कम", issueBtn: "इश्यू व स्टॉक वजा करा",
+        printBtn: "प्रिंट (सह्यांसह)", prodTitle: "उत्पादन नोंद व मिलान", expLbl: "अपेक्षित", actLbl: "प्रत्यक्ष",
+        costLbl: "खर्च ₹", saveBtn: "सेव्ह", closeTitle: "रोजचा शिल्लक माल (Daily Closing)"
+      },
+      hi: {
+        ping: "पिंग टेस्ट", logout: "लॉगआउट", loginTitle: "लॉगिन (यूनिक कोड) / Admin Panel",
+        codeLabel: "ग्राहक यूनिक कोड", loginBtn: "लॉगिन", adminLoginBtn: "एडमिन लॉगिन",
+        openAdmin: "एडमिन पैनल खोलें", adminTitle: "यश सोफ्टेक — Admin Panel", closeBtn: "बंद करें",
+        saveUser: "ग्राहक सेव / रिन्यू करें", tabInv: "इन्वेंटरी व कीमत", tabBom: "फॉर्मूला",
+        tabIssue: "इश्यू व प्रिंट", tabProd: "उत्पादन व मिलान", tabClose: "दैनिक क्लोजिंग",
+        stockInTitle: "कच्चा माल Stock In", dateLbl: "तारीख", rawLbl: "कच्चा माल", unitLbl: "इकाई",
+        qtyLbl: "मात्रा", rateLbl: "दर ₹", addStockBtn: "जमा करें", balLbl: "बकाया",
+        avgRateLbl: "औसत दर", totValLbl: "कुल राशि", bomTitle: "नमकीन फॉर्मूला (प्रति किलो)",
+        prodLbl: "वस्तु", perKgLbl: "प्रति किलो", saveBomBtn: "सेव", issueTitle: "कच्चा माल इश्यू वाउचर",
+        issuedToLbl: "किसके नाम", batchKgLbl: "बैच (kg)", amtLbl: "राशि", issueBtn: "इश्यू व स्टॉक घटाएं",
+        printBtn: "प्रिंट (हस्ताक्षर सहित)", prodTitle: "उत्पादन दर्ज व मिलान", expLbl: "अपेक्षित", actLbl: "वास्तविक",
+        costLbl: "खर्च ₹", saveBtn: "सेव", closeTitle: "दैनिक स्टॉक क्लोजिंग"
+      },
+      en: {
+        ping: "Ping Test", logout: "Logout", loginTitle: "Login (Unique Code) / Admin Panel",
+        codeLabel: "Client Unique Code", loginBtn: "Login", adminLoginBtn: "Admin Login",
+        openAdmin: "Open Admin Panel", adminTitle: "Yash Softek — Admin Panel", closeBtn: "Close",
+        saveUser: "Save / Renew Client", tabInv: "Inventory & Rate", tabBom: "Formula (BOM)",
+        tabIssue: "Issue & Print", tabProd: "Production Tally", tabClose: "Daily Closing",
+        stockInTitle: "Raw Material Stock In", dateLbl: "Date", rawLbl: "Raw Material", unitLbl: "Unit",
+        qtyLbl: "Qty", rateLbl: "Rate ₹", addStockBtn: "Add Stock", balLbl: "Balance",
+        avgRateLbl: "Avg Rate", totValLbl: "Total Value", bomTitle: "Namkeen Formula (Per Kg)",
+        prodLbl: "Product", perKgLbl: "Per Kg", saveBomBtn: "Save", issueTitle: "Raw Material Issue Voucher",
+        issuedToLbl: "Issued To", batchKgLbl: "Batch (kg)", amtLbl: "Amount", issueBtn: "Issue & Deduct Stock",
+        printBtn: "Print (With Signatures)", prodTitle: "Production & Tally", expLbl: "Expected", actLbl: "Actual",
+        costLbl: "Cost ₹", saveBtn: "Save", closeTitle: "Daily Closing Stock"
+      }
+    };
+
+    let state = { code: "", adminPass: "", user: null, formulas: [], inventory: [], issues: [], production: [], closing: [], lastVoucher: null, lang: "mr" };
+
+    function setTodayDates() {
+      const today = new Date().toISOString().slice(0, 10);
+      ["invDate", "issDate", "prodDate"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = today;
+      });
+    }
+
+    function setLang(lang) {
+      state.lang = I18N[lang] ? lang : "mr";
+      document.documentElement.lang = state.lang;
+      localStorage.setItem("mb_lang", state.lang);
+      const dict = I18N[state.lang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.dataset.i18n;
+        if (dict[k]) el.textContent = dict[k];
+      });
+      if (state.user) applyBranding(state.user);
+    }
+
+    function getDeviceId() {
+      let id = localStorage.getItem("mb_device_id");
+      if (!id) { id = "DEV-" + Math.random().toString(36).slice(2, 10).toUpperCase(); localStorage.setItem("mb_device_id", id); }
+      return id;
+    }
+    function getDeviceType() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? "MOBILE" : "DESKTOP"; }
+    function showBanner(msg, type = "warn") {
+      const el = document.getElementById("statusBanner");
+      el.className = type === "err" ? "alert-err" : "alert-warn";
+      el.innerHTML = msg;
+      el.classList.remove("hidden");
+    }
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      return res.json();
+    }
+    async function pingApi() {
+      try { const d = await (await fetch(API_URL + "?action=ping")).json(); showBanner("API OK: " + d.app, "warn"); }
+      catch (e) { showBanner("Ping Error: " + e.message, "err"); }
+    }
+    function toggleAdminAuth() { document.getElementById("adminAuthBox").classList.toggle("hidden"); }
+
+    async function tenantLogin() {
+      const code = document.getElementById("loginCode").value.trim().toUpperCase();
+      if (!code) return showBanner("Unique Code required", "err");
+      const data = await apiPost({ action: "bootstrap", code, deviceId: getDeviceId(), deviceType: getDeviceType() });
+      if (!data.ok) return showBanner("Login Failed: " + data.error + " | " + SUPPORT_PHONES, "err");
+      Object.assign(state, { code, user: data.user, formulas: data.formulas || [], inventory: data.inventory || [], issues: data.issues || [], production: data.production || [], closing: data.closing || [] });
+      setLang(localStorage.getItem("mb_lang") || data.user.Language || "mr");
+      document.getElementById("langSel").value = state.lang;
+      applyBranding(state.user);
+      setTodayDates();
+      if (data.daysLeft <= 5) showBanner("Expiry in " + data.daysLeft + " days | " + SUPPORT_PHONES, "warn");
+      else document.getElementById("statusBanner").classList.add("hidden");
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("appView").classList.remove("hidden");
+      document.getElementById("btnLogout").classList.remove("hidden");
+      renderAll();
+    }
+
+    function applyBranding(u) {
+      if (u.ThemeColor) document.documentElement.style.setProperty("--primary", u.ThemeColor);
+      document.getElementById("hdrLogo").src = u.LogoUrl || "logo.png";
+      document.getElementById("hdrTitle").textContent = (u.FirmName || "मिलान-बुक") + " • Milan-Book";
+      document.getElementById("hdrSub").textContent = (u.Address || "") + (u.Phone ? " | " + u.Phone : "") + " | यश सोफ्टेक";
+      const hideRates = String(u.HideRatesForStaff || "NO").toUpperCase() === "YES";
+      document.querySelectorAll(".rate-col").forEach(el => el.classList.toggle("hidden", hideRates));
+    }
+
+    function logout() { location.reload(); }
+    function switchTab(name, btn) {
+      ["inv", "bom", "issue", "prod", "close"].forEach(t => document.getElementById("tab-" + t).classList.toggle("hidden", t !== name));
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+    }
+
+    function renderAll() {
+      document.getElementById("invBody").innerHTML = state.inventory.map(r => `<tr><td>${r.RawMaterial}</td><td>${r.Unit}</td><td>${Number(r.StockQty || 0).toFixed(2)}</td><td class="rate-col">₹${Number(r.AvgRate || 0).toFixed(2)}</td><td class="rate-col">₹${Number(r.TotalValue || 0).toFixed(2)}</td></tr>`).join("");
+      document.getElementById("bomBody").innerHTML = state.formulas.map(r => `<tr><td>${r.ProductName}</td><td>${r.RawMaterial}</td><td>${r.QtyPerKg}</td></tr>`).join("");
+      document.getElementById("prodBody").innerHTML = state.production.map(r => `<tr><td>${r.BatchNo}</td><td>${String(r.Date || "").slice(0,10)}</td><td>${r.ProductName}</td><td>${r.ExpectedQty}</td><td>${r.ActualQty}</td><td>${r.WastageQty}</td><td>${r.WastagePct}%</td><td class="rate-col">₹${r.CostPerKg}</td></tr>`).join("");
+      document.getElementById("closeBody").innerHTML = [...state.closing].reverse().map(r => `<tr><td>${String(r.Date || "").slice(0,10)}</td><td>${r.RawMaterial}</td><td>${r.Unit}</td><td>${Number(r.ClosingQty || 0).toFixed(2)}</td><td class="rate-col">₹${Number(r.AvgRate || 0).toFixed(2)}</td><td class="rate-col">₹${Number(r.ClosingValue || 0).toFixed(2)}</td></tr>`).join("");
+      autoFillFromBom();
+    }
+
+    function autoFillFromBom() {
+      const prod = document.getElementById("issProd").value.trim();
+      const batchKg = Number(document.getElementById("issBatchKg").value || 0);
+      const rows = state.formulas.filter(f => String(f.ProductName).trim() === prod);
+      const tb = document.getElementById("issItemsBody");
+      if (!rows.length) { tb.innerHTML = `<tr><td colspan="4">-</td></tr>`; return; }
+      tb.innerHTML = rows.map(f => {
+        const inv = state.inventory.find(i => String(i.RawMaterial).trim() === String(f.RawMaterial).trim());
+        const rate = inv ? Number(inv.AvgRate || 0) : 0;
+        const qty = Number(f.QtyPerKg || 0) * batchKg;
+        return `<tr data-raw="${f.RawMaterial}" data-qty="${qty}" data-rate="${rate}"><td>${f.RawMaterial}</td><td>${qty.toFixed(2)}</td><td class="rate-col">₹${rate.toFixed(2)}</td><td class="rate-col">₹${(qty * rate).toFixed(2)}</td></tr>`;
+      }).join("");
+    }
+
+    async function submitStockIn() {
+      const res = await apiPost({ action: "stockIn", code: state.code, deviceId: getDeviceId(), deviceType: getDeviceType(), data: { Date: document.getElementById("invDate").value, RawMaterial: document.getElementById("invRaw").value, Unit: document.getElementById("invUnit").value, Qty: Number(document.getElementById("invQty").value), Rate: Number(document.getElementById("invRate").value) } });
+      if (res.ok) await tenantLogin(); else showBanner(res.error, "err");
+    }
+    async function submitFormula() {
+      const res = await apiPost({ action: "saveFormula", code: state.code, deviceId: getDeviceId(), deviceType: getDeviceType(), data: { ProductName: document.getElementById("bomProd").value, RawMaterial: document.getElementById("bomRaw").value, QtyPerKg: Number(document.getElementById("bomQty").value) } });
+      if (res.ok) await tenantLogin(); else showBanner(res.error, "err");
+    }
+    async function submitIssue() {
+      const items = [...document.querySelectorAll("#issItemsBody tr[data-raw]")].map(tr => ({ RawMaterial: tr.dataset.raw, Qty: Number(tr.dataset.qty), Rate: Number(tr.dataset.rate) }));
+      const voucherNo = "V-" + Date.now().toString().slice(-6);
+      const date = document.getElementById("issDate").value;
+      const res = await apiPost({ action: "issueBatch", code: state.code, deviceId: getDeviceId(), deviceType: getDeviceType(), data: { VoucherNo: voucherNo, Date: date, ProductName: document.getElementById("issProd").value, IssuedTo: document.getElementById("issTo").value, Items: items } });
+      if (res.ok) {
+        state.lastVoucher = { voucherNo, date, productName: document.getElementById("issProd").value, issuedTo: document.getElementById("issTo").value, items, totalAmount: res.totalAmount };
+        document.getElementById("prodVoucher").value = voucherNo;
+        document.getElementById("prodDate").value = date;
+        document.getElementById("prodName").value = state.lastVoucher.productName;
+        document.getElementById("prodCost").value = res.totalAmount;
+        await tenantLogin();
+        showBanner("OK: " + voucherNo, "warn");
+      } else showBanner(res.error, "err");
+    }
+    function printLastVoucher() {
+      const v = state.lastVoucher, u = state.user || {};
+      if (!v) return showBanner("No voucher", "err");
+      document.getElementById("voucherPrint").innerHTML = `
+        <h2>${u.FirmName || "मिलान-बुक"}</h2>
+        <p>${u.Address || ""} ${u.Phone ? "| " + u.Phone : ""} ${u.GSTIN ? "| GST: " + u.GSTIN : ""}</p>
+        <p><b>Voucher:</b> ${v.voucherNo} | <b>Date:</b> ${v.date} | <b>Product:</b> ${v.productName} | <b>To:</b> ${v.issuedTo}</p>
+        <table><thead><tr><th>Material</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${v.items.map(i => `<tr><td>${i.RawMaterial}</td><td>${i.Qty}</td><td>₹${i.Rate}</td><td>₹${(i.Qty*i.Rate).toFixed(2)}</td></tr>`).join("")}</tbody></table>
+        <p><b>Total:</b> ₹${Number(v.totalAmount || 0).toFixed(2)}</p>
+        <p>${u.PrintFooter || ""}</p>
+        <div class="sig-grid"><div class="sig-box">${u.SignReceiver || "माल घेणाऱ्याची सही"}</div><div class="sig-box">${u.SignIssuer || "इश्यू करणाऱ्याची सही"}</div></div>
+      `;
+      window.print();
+    }
+    async function submitProduction() {
+      const res = await apiPost({ action: "recordProduction", code: state.code, deviceId: getDeviceId(), deviceType: getDeviceType(), data: { Date: document.getElementById("prodDate").value, VoucherNo: document.getElementById("prodVoucher").value, ProductName: document.getElementById("prodName").value, ExpectedQty: Number(document.getElementById("prodExp").value), ActualQty: Number(document.getElementById("prodAct").value), TotalCost: Number(document.getElementById("prodCost").value) } });
+      if (res.ok) await tenantLogin(); else showBanner(res.error, "err");
+    }
+    function exportCsv() {
+      const rows = [["Date", "RawMaterial", "Unit", "ClosingQty", "AvgRate", "ClosingValue"]];
+      state.closing.forEach(r => rows.push([String(r.Date || "").slice(0,10), r.RawMaterial, r.Unit, r.ClosingQty, r.AvgRate, r.ClosingValue]));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = (state.code || "MilanBook") + "_Closing.csv";
+      a.click();
+    }
+    async function adminLoadUsers() {
+      state.adminPass = document.getElementById("adminPass").value;
+      const res = await apiPost({ action: "admin_listUsers", adminPasscode: state.adminPass });
+      if (!res.ok) return showBanner("Admin Error: " + res.error, "err");
+      document.getElementById("loginView").classList.add("hidden");
+      document.getElementById("adminView").classList.remove("hidden");
+      document.getElementById("adminUsersBody").innerHTML = (res.users || []).map(u => `<tr><td>${u.Code}</td><td>${u.FirmName}</td><td>${u.Plan}</td><td>${u.ExpiryDate}</td><td>${u.DeviceMode} (${u.DeviceIDs || "-"})</td><td>${u.Status}</td><td><button class="outline" onclick="adminResetDev('${u.Code}')">Reset</button></td></tr>`).join("");
+    }
+    async function adminSaveUser() {
+      const user = {
+        Code: document.getElementById("uCode").value.trim().toUpperCase(), FirmName: document.getElementById("uFirm").value,
+        OwnerName: document.getElementById("uOwner").value, Phone: document.getElementById("uPhone").value,
+        Address: document.getElementById("uAddr").value, GSTIN: document.getElementById("uGstin").value,
+        FSSAI: document.getElementById("uFssai").value, ThemeColor: document.getElementById("uColor").value,
+        LogoUrl: document.getElementById("uLogo").value || "logo.png", DeviceMode: document.getElementById("uDevMode").value,
+        Plan: document.getElementById("uPlan").value, RateMethod: document.getElementById("uRateMethod").value,
+        HideRatesForStaff: document.getElementById("uHideRates").value === "YES", Status: document.getElementById("uStatus").value
+      };
+      const res = await apiPost({ action: "admin_upsertUser", adminPasscode: state.adminPass, user });
+      if (res.ok) { showBanner("Saved: " + user.Code, "warn"); adminLoadUsers(); } else showBanner(res.error, "err");
+    }
+    async function adminResetDev(code) {
+      const res = await apiPost({ action: "admin_resetDevices", adminPasscode: state.adminPass, code });
+      if (res.ok) { showBanner("Reset: " + code, "warn"); adminLoadUsers(); }
+    }
+    function closeAdmin() { document.getElementById("adminView").classList.add("hidden"); document.getElementById("loginView").classList.remove("hidden"); }
+
+    setLang(localStorage.getItem("mb_lang") || "mr");
+    document.getElementById("langSel").value = state.lang;
+    setTodayDates();
+  </script>
+</body>
+</html>
