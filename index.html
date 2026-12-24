@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5c4c" />
+  <link rel="manifest" href="./manifest.json?v=7" />
+  <link rel="icon" href="./logo.png?v=7" type="image/png" />
+  <title>मिलान-बुक | Milan-Book (Yash Softek)</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --ink:#14213d; --muted:#5c677d; --brand:#0f5c4c; --line:#dce3ec; --danger:#b42318; --accent:#1d4ed8; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif; background:var(--bg); color:var(--ink); }
+
+    /* Login Screen */
+    #loginScreen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px; background:linear-gradient(135deg,#0f5c4c 0%,#14213d 100%); }
+    .login-card { background:#fff; width:100%; max-width:410px; border-radius:14px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,.25); display:grid; gap:14px; }
+    .login-head { text-align:center; }
+    .login-head img { width:64px; height:64px; object-fit:contain; border-radius:12px; margin-bottom:6px; }
+    .login-head h1 { margin:0; font-size:1.3rem; color:var(--brand); }
+    .login-head p { margin:4px 0 0; font-size:.86rem; color:var(--muted); }
+    .role-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+    .role-tab { padding:9px 6px; border:1px solid var(--line); background:#f1f5f9; color:var(--ink); border-radius:8px; font-weight:600; font-size:.84rem; cursor:pointer; }
+    .role-tab.active { background:var(--brand); color:#fff; border-color:var(--brand); }
+
+    /* App Shell */
+    #appShell { display:none; }
+    header { background:var(--brand); color:#fff; padding:14px 18px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; }
+    .brand h1 { margin:0; font-size:1.2rem; }
+    .brand small { opacity:.9; }
+    .controls, .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    main { max-width:1240px; margin:16px auto; padding:0 14px 72px; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+    h2 { margin:0 0 10px; font-size:1.05rem; }
+    h3 { margin:12px 0 6px; font-size:.96rem; }
+    label { font-size:.82rem; color:var(--muted); display:grid; gap:4px; }
+    input, select, button { padding:8px 10px; border-radius:7px; border:1px solid var(--line); font-size:.9rem; }
+    button { background:var(--brand); color:#fff; border:none; cursor:pointer; font-weight:600; }
+    button.secondary { background:#eef2f6; color:var(--ink); border:1px solid var(--line); }
+    button.danger { background:var(--danger); color:#fff; }
+    button.accent { background:var(--accent); color:#fff; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; font-size:.88rem; }
+    th, td { border:1px solid var(--line); padding:7px 8px; text-align:left; white-space:normal; word-break:break-word; vertical-align:top; }
+    th { background:#f0f4f8; }
+    .status { font-size:.85rem; padding:6px 10px; border-radius:6px; background:#eef6f3; color:var(--brand); }
+    .badge-low { color:#b42318; font-weight:700; }
+    .badge-ok { color:#0f5c4c; font-weight:700; }
+    .sig-box { display:none; margin-top:28px; justify-content:space-between; gap:24px; }
+    .sig-line { border-top:1px solid #333; padding-top:6px; min-width:220px; text-align:center; font-size:.9rem; }
+    #swUpdateBar { display:none; position:fixed; left:14px; right:14px; bottom:14px; z-index:9999; background:#14213d; color:#fff; padding:12px 16px; border-radius:10px; box-shadow:0 6px 20px rgba(0,0,0,.22); align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    @media print {
+      header, .no-print, #swUpdateBar, #loginScreen { display:none !important; }
+      body { background:#fff; }
+      .card { border:none; padding:0; }
+      .sig-box { display:flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- १. सुरुवातीची Login Window -->
+  <section id="loginScreen">
+    <div class="login-card">
+      <div class="login-head">
+        <img src="./logo.png?v=7" alt="Milan-Book Logo" onerror="this.style.display='none'" />
+        <h1>मिलान-बुक (Milan-Book)</h1>
+        <p>यश सोफ्टेक — इन्व्हेंटरी आणि डेली क्लोजिंग सिस्टिम</p>
+      </div>
+
+      <div>
+        <span style="font-size:.82rem;color:var(--muted);display:block;margin-bottom:6px;">लॉगिन प्रकार निवडा (Login Type):</span>
+        <div class="role-tabs">
+          <button type="button" class="role-tab active" data-role="FIRM">Firm Login</button>
+          <button type="button" class="role-tab" data-role="STORE">Storekeeper</button>
+          <button type="button" class="role-tab" data-role="ADMIN">Admin Login</button>
+        </div>
+      </div>
+
+      <label>वापरकर्ता / फर्मचे नाव (Name)
+        <input id="loginUserName" type="text" placeholder="उदा. फर्म मॅनेजर / स्टोरकीपर" />
+      </label>
+
+      <label>पासवर्ड / Access Code
+        <input id="loginPassword" type="password" placeholder="पासवर्ड टाका" />
+      </label>
+
+      <div id="loginError" style="color:var(--danger);font-size:.85rem;min-height:18px;"></div>
+
+      <button id="loginSubmitBtn" type="button" style="padding:11px;font-size:.98rem;">लॉगिन करा (Login)</button>
+
+      <div style="font-size:.78rem;color:var(--muted);text-align:center;">
+        © यश सोफ्टेक (Yash Softek) • सुरक्षित क्लाउड सिंक
+      </div>
+    </div>
+  </section>
+
+  <!-- २. लॉगिननंतर उघडणारे मुख्य अ‍ॅप -->
+  <div id="appShell">
+    <header>
+      <div class="brand">
+        <h1 id="t_title">मिलान-बुक (Milan-Book)</h1>
+        <small id="t_sub">यश सोफ्टेक — इन्व्हेंटरी, फॉर्म्युला (रेसिपी), जमा/इश्यू आणि डेली क्लोजिंग</small>
+      </div>
+      <div class="controls">
+        <select id="langSelect" aria-label="Language">
+          <option value="mr">मराठी</option>
+          <option value="hi">हिन्दी</option>
+          <option value="en">English</option>
+        </select>
+        <span id="roleBadge" class="status">Firm</span>
+        <button id="logoutBtn" class="danger" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card no-print">
+        <div class="row" style="justify-content:space-between;">
+          <h2>क्लाउड सिंक (MilanBook_DB)</h2>
+          <span id="syncStatus" class="status">Ready</span>
+        </div>
+        <div class="grid-4" style="margin-top:8px;">
+          <label>Apps Script Web App URL
+            <input id="gasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </label>
+          <label>Active User / Storekeeper
+            <input id="keeperName" type="text" placeholder="नाव" />
+          </label>
+          <div class="row" style="align-items:end;">
+            <button id="pingBtn" type="button" class="secondary">Ping</button>
+            <button id="pullBtn" type="button" class="secondary">Pull Sheet</button>
+            <button id="pushBtn" type="button">Save &amp; Sync</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <h2>१. सुरुवातीची इन्व्हेंटरी (Opening Stock)</h2>
+        <div class="grid-4">
+          <label>वस्तूचे नाव / Item <input id="openItem" type="text" placeholder="उदा. बेसन / तेल / मीठ" /></label>
+          <label>युनिट / Unit <input id="openUnit" type="text" value="kg" /></label>
+          <label>सुरुवातीचा साठा / Qty <input id="openQty" type="number" step="any" min="0" /></label>
+          <label>तारीख / Date <input id="openDate" type="date" /></label>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <label style="min-width:240px;">स्रोत / कुठून आला (Source)
+            <input id="openSource" type="text" value="Opening Stock" />
+          </label>
+          <button id="addOpenBtn" type="button" style="align-self:end;">Opening जोडा</button>
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <h2>२. फॉर्म्युला / उत्पादन (उदा. शेव रेसिपी — स्वयंचलित इश्यू)</h2>
+        <div class="grid-4">
+          <label>पक्क्या मालाचे नाव (उदा. शेव)
+            <input id="fName" type="text" placeholder="उदा. शेव / चिवडा" />
+          </label>
+          <label>आधार वजन (Base Qty, उदा. 1 किंवा 10)
+            <input id="fBaseQty" type="number" step="any" min="0.01" value="1" />
+          </label>
+          <label>युनिट
+            <input id="fUnit" type="text" value="kg" />
+          </label>
+          <div class="row" style="align-items:end;">
+            <button id="saveFormulaBtn" type="button" class="accent">फॉर्म्युला सेव्ह करा</button>
+          </div>
+        </div>
+
+        <h3>फॉर्म्युलामध्ये कच्चा माल (Material) जोडा:</h3>
+        <div class="grid-3">
+          <label>कच्चा माल (Item) <select id="fIngItem"></select></label>
+          <label>आधार वजनासाठी लागणारे प्रमाण (Qty) <input id="fIngQty" type="number" step="any" min="0.001" placeholder="उदा. 0.75" /></label>
+          <div class="row" style="align-items:end;">
+            <button id="addIngBtn" type="button" class="secondary">+ मटेरियल जोडा</button>
+          </div>
+        </div>
+
+        <table id="draftIngTable">
+          <thead>
+            <tr><th>कच्चा माल</th><th>प्रमाण (Qty)</th><th>Action</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <hr style="border:none;border-top:1px solid var(--line);margin:14px 0;" />
+
+        <h3>कारागिराला फॉर्म्युल्यानुसार माल मोजून द्या (Auto Issue)</h3>
+        <div class="grid-4">
+          <label>फॉर्म्युला निवडा <select id="runFormulaSelect"></select></label>
+          <label>किती पक्का माल बनवायचा? (Qty) <input id="runQty" type="number" step="any" min="0.01" placeholder="उदा. 25" /></label>
+          <label>कारागिराचे नाव (कोणाला दिला) <input id="runWorker" type="text" placeholder="उदा. रमेश कारागीर" /></label>
+          <label>तारीख <input id="runDate" type="date" /></label>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button id="calcFormulaBtn" type="button" class="secondary">प्रमाण मोजा (Calculate)</button>
+          <button id="issueFormulaBtn" type="button">सर्व मटेरियल इश्यू करा (Issue)</button>
+          <button id="delFormulaBtn" type="button" class="danger">निवडलेला फॉर्म्युला डिलिट</button>
+        </div>
+        <table id="calcTable">
+          <thead>
+            <tr><th>कच्चा माल</th><th>आवश्यक प्रमाण</th><th>उपलब्ध स्टॉक</th><th>स्थिती</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section class="card no-print">
+        <h2>३. मॅन्युअल जमा / इश्यू नोंद (नावासह)</h2>
+        <div class="grid-4">
+          <label>तारीख / Date <input id="entryDate" type="date" /></label>
+          <label>प्रकार / Type
+            <select id="entryType">
+              <option value="RECEIPT">जमा (Receipt / In)</option>
+              <option value="ISSUE">इश्यू (Issue / Out)</option>
+            </select>
+          </label>
+          <label>वस्तू / Item <select id="entryItem"></select></label>
+          <label>प्रमाण / Qty <input id="entryQty" type="number" step="any" min="0" /></label>
+        </div>
+        <div class="grid-4" style="margin-top:10px;">
+          <label id="partyLabel">कुठून आला (Supplier / Party)
+            <input id="entryParty" type="text" placeholder="सप्लायर किंवा विभागाचे नाव" />
+          </label>
+          <label>नोंद / Remark <input id="entryRemark" type="text" placeholder="बिल / चलन क्र." /></label>
+          <div class="row" style="align-items:end;">
+            <button id="addEntryBtn" type="button">नोंद सेव्ह करा</button>
+            <button id="delSelectedBtn" type="button" class="danger">Delete Selected</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row no-print" style="justify-content:space-between;">
+          <h2>४. डेली रिपोर्ट (टॅली + नावे)</h2>
+          <div class="row">
+            <label style="display:flex;align-items:center;gap:6px;">रिपोर्ट तारीख
+              <input id="reportDate" type="date" />
+            </label>
+            <button id="closeDayBtn" type="button">Daily Closing Save</button>
+            <button id="printBtn" type="button" class="secondary">Print Report</button>
+          </div>
+        </div>
+
+        <table id="summaryTable">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Opening</th>
+              <th>जमा (Qty)</th>
+              <th>इश्यू (Qty)</th>
+              <th>Closing</th>
+              <th>जमा स्रोत (कुठून आला)</th>
+              <th>इश्यू प्राप्तकर्ता (कोणाला दिला)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <h3>दिवसाचा तपशीलवार लेजर (Audit Log)</h3>
+        <table id="ledgerTable">
+          <thead>
+            <tr>
+              <th class="no-print"><input id="checkAll" type="checkbox" /></th>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>कुठून आला / कोणाला दिला</th>
+              <th>Remark</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+
+        <div class="sig-box">
+          <div class="sig-line">Prepared By (Storekeeper)</div>
+          <div class="sig-line">Verified By (Firm / Audit)</div>
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <h2>५. सेव्ह केलेले Daily Closings</h2>
+        <table id="closingsTable">
+          <thead>
+            <tr><th>Closing ID</th><th>Date</th><th>Closed By</th><th>Action</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <div id="swUpdateBar" class="no-print">
+    <span id="swUpdateMsg" style="font-size:.92rem;">नवीन आवृत्ती (v7) उपलब्ध आहे. अपडेट लागू करण्यासाठी रीलोड करा.</span>
+    <div style="display:flex;gap:8px;">
+      <button id="swReloadBtn" type="button">Reload Now</button>
+      <button id="swDismissBtn" type="button" style="background:#334155;">नंतर</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'MilanBook_Final_State_v2';
+    const SESSION_KEY = 'MilanBook_Active_Session_v1';
+
+    // लॉगिन पासवर्ड्स (गरजेनुसार बदलू शकता)
+    const CREDENTIALS = {
+      FIRM: 'FIRM@2026',
+      STORE: 'STORE@2026',
+      ADMIN: 'YASH@2026'
+    };
+
+    const I18N = {
+      mr: { title:'मिलान-बुक (Milan-Book)', sub:'यश सोफ्टेक — इन्व्हेंटरी, फॉर्म्युला (रेसिपी), जमा/इश्यू आणि डेली क्लोजिंग' },
+      hi: { title:'मिलान-बुक (Milan-Book)', sub:'यश सॉफ्टेक — इन्वेंटरी, फॉर्मूला (रेसिपी), आवक/जावक और डेली क्लोजिंग' },
+      en: { title:'Milan-Book', sub:'Yash Softek — Inventory, Formula (Recipe), Receipts, Issues & Daily Closing' }
+    };
+
+    let state = loadLocal();
+    let session = loadSession(); // { role: 'FIRM'|'STORE'|'ADMIN', userName: '' }
+    let selectedLoginRole = 'FIRM';
+    let draftIngredients = [];
+    let lastCalculated = [];
+
+    const normKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const fmt = n => Math.round(Number(n || 0) * 1000) / 1000;
+
+    function defaultState() {
+      return {
+        gasUrl: '',
+        keeperName: 'Storekeeper',
+        items: [],
+        ledger: [],
+        closings: [],
+        formulas: []
+      };
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('MilanBook_Final_State_v1');
+        return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+      } catch { return defaultState(); }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function loadSession() {
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch { return null; }
+    }
+
+    function saveSession(s) {
+      session = s;
+      if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
+      else sessionStorage.removeItem(SESSION_KEY);
+    }
+
+    function applyAuthView() {
+      const loginEl = document.getElementById('loginScreen');
+      const appEl = document.getElementById('appShell');
+      if (session && session.role) {
+        loginEl.style.display = 'none';
+        appEl.style.display = 'block';
+        const roleText = session.role === 'ADMIN' ? 'Admin' : (session.role === 'FIRM' ? 'Firm Login' : 'Storekeeper');
+        document.getElementById('roleBadge').textContent = roleText + (session.userName ? ' (' + session.userName + ')' : '');
+        if (session.userName && !document.getElementById('keeperName').value) {
+          document.getElementById('keeperName').value = session.userName;
+        }
+        renderAll();
+      } else {
+        loginEl.style.display = 'flex';
+        appEl.style.display = 'none';
+      }
+    }
+
+    // Login Tabs
+    document.querySelectorAll('.role-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.role-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedLoginRole = btn.dataset.role;
+        document.getElementById('loginError').textContent = '';
+      });
+    });
+
+    document.getElementById('loginSubmitBtn').addEventListener('click', () => {
+      const userName = document.getElementById('loginUserName').value.trim();
+      const pass = document.getElementById('loginPassword').value.trim();
+      const errEl = document.getElementById('loginError');
+
+      if (!pass) { errEl.textContent = 'कृपया पासवर्ड टाका.'; return; }
+      if (pass !== CREDENTIALS[selectedLoginRole]) {
+        errEl.textContent = 'चुकीचा पासवर्ड. योग्य लॉगिन प्रकार व पासवर्ड तपासा.';
+        return;
+      }
+      errEl.textContent = '';
+      document.getElementById('loginPassword').value = '';
+      saveSession({ role: selectedLoginRole, userName: userName || selectedLoginRole });
+      if (userName) { state.keeperName = userName; saveLocal(); }
+      applyAuthView();
+    });
+
+    document.getElementById('loginPassword').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('loginSubmitBtn').click();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      saveSession(null);
+      applyAuthView();
+    });
+
+    function setStatus(msg) {
+      document.getElementById('syncStatus').textContent = msg;
+    }
+
+    function initDates() {
+      const d = todayStr();
+      ['openDate', 'entryDate', 'reportDate', 'runDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el && !el.value) el.value = d;
+      });
+      document.getElementById('gasUrl').value = state.gasUrl || '';
+      document.getElementById('keeperName').value = state.keeperName || '';
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function renderAll() {
+      const lang = document.getElementById('langSelect').value;
+      document.getElementById('t_title').textContent = I18N[lang].title;
+      document.getElementById('t_sub').textContent = I18N[lang].sub;
+
+      const opts = state.items.map(it => `<option value="${esc(it.itemKey)}">${esc(it.itemName)} (${esc(it.unit)})</option>`).join('');
+      const sel1 = document.getElementById('entryItem');
+      const sel2 = document.getElementById('fIngItem');
+      const c1 = sel1.value, c2 = sel2.value;
+      sel1.innerHTML = opts;
+      sel2.innerHTML = opts;
+      if (c1) sel1.value = c1;
+      if (c2) sel2.value = c2;
+
+      const fSel = document.getElementById('runFormulaSelect');
+      const cf = fSel.value;
+      fSel.innerHTML = (state.formulas || []).map(f => `<option value="${esc(f.id)}">${esc(f.name)} (आधार: ${f.baseQty} ${esc(f.unit)})</option>`).join('');
+      if (cf) fSel.value = cf;
+
+      renderDraftIngredients();
+      renderReport();
+      renderClosings();
+    }
+
+    function renderDraftIngredients() {
+      const body = document.querySelector('#draftIngTable tbody');
+      body.innerHTML = draftIngredients.map((ing, idx) => `
+        <tr>
+          <td>${esc(ing.itemName)} (${esc(ing.unit)})</td>
+          <td>${fmt(ing.qty)}</td>
+          <td><button type="button" class="danger" onclick="removeDraftIng(${idx})">हटवा</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="3">अजून कच्चा माल जोडलेला नाही</td></tr>';
+    }
+
+    window.removeDraftIng = function(idx) {
+      draftIngredients.splice(idx, 1);
+      renderDraftIngredients();
+    };
+
+    function getAllDates() {
+      const set = new Set();
+      state.items.forEach(it => it.openingDate && set.add(it.openingDate));
+      state.ledger.forEach(e => e.date && set.add(e.date));
+      const rDate = document.getElementById('reportDate').value;
+      if (rDate) set.add(rDate);
+      return Array.from(set).sort();
+    }
+
+    function sumLedger(itemKey, date, type) {
+      return state.ledger
+        .filter(e => e.itemKey === itemKey && e.date === date && e.type === type)
+        .reduce((acc, e) => acc + Number(e.qty || 0), 0);
+    }
+
+    function computeCumulativeBefore(itemKey, targetDate, allDates) {
+      const item = state.items.find(i => i.itemKey === itemKey);
+      const opening = item ? Number(item.openingStock || 0) : 0;
+      let openingIncluded = false;
+      let balance = 0;
+
+      for (const d of allDates) {
+        if (d >= targetDate) break;
+        const dayOpen = (!openingIncluded && item && item.openingDate && item.openingDate <= d) ? opening : 0;
+        if (dayOpen > 0) openingIncluded = true;
+        const rec = sumLedger(itemKey, d, 'RECEIPT');
+        const iss = sumLedger(itemKey, d, 'ISSUE');
+        balance = (balance || 0) + dayOpen + rec - iss;
+      }
+      return { balance, openingIncluded };
+    }
+
+    function getCurrentStock(itemKey, asOfDate) {
+      const allDates = getAllDates();
+      const item = state.items.find(i => i.itemKey === itemKey);
+      if (!item) return 0;
+      const prev = computeCumulativeBefore(itemKey, asOfDate, allDates);
+      const isOpenDay = !prev.openingIncluded && Number(item.openingStock || 0) > 0 && (!item.openingDate || item.openingDate <= asOfDate);
+      const openingVal = isOpenDay ? Number(item.openingStock || 0) : prev.balance;
+      return fmt(openingVal + sumLedger(itemKey, asOfDate, 'RECEIPT') - sumLedger(itemKey, asOfDate, 'ISSUE'));
+    }
+
+    function renderReport() {
+      const reportDate = document.getElementById('reportDate').value || todayStr();
+      const allDates = getAllDates();
+      const sumBody = document.querySelector('#summaryTable tbody');
+      const sumRows = [];
+
+      state.items.forEach(it => {
+        const prev = computeCumulativeBefore(it.itemKey, reportDate, allDates);
+        const isOpenDay = !prev.openingIncluded && Number(it.openingStock || 0) > 0 && (!it.openingDate || it.openingDate <= reportDate);
+        const openingVal = fmt(isOpenDay ? Number(it.openingStock || 0) : prev.balance);
+        const dayReceipt = fmt(sumLedger(it.itemKey, reportDate, 'RECEIPT'));
+        const dayIssue = fmt(sumLedger(it.itemKey, reportDate, 'ISSUE'));
+        const closingVal = fmt(openingVal + dayReceipt - dayIssue);
+
+        const sources = new Set();
+        if (isOpenDay && openingVal > 0) sources.add(it.openingSource || 'Opening Stock');
+        state.ledger
+          .filter(e => e.itemKey === it.itemKey && e.date === reportDate && e.type === 'RECEIPT')
+          .forEach(e => sources.add(e.partyName || 'Receipt'));
+
+        const recipients = new Set();
+        state.ledger
+          .filter(e => e.itemKey === it.itemKey && e.date === reportDate && e.type === 'ISSUE')
+          .forEach(e => recipients.add(e.partyName || 'Issue'));
+
+        sumRows.push(`
+          <tr>
+            <td>${esc(it.itemName)}</td>
+            <td>${openingVal}</td>
+            <td>${dayReceipt}</td>
+            <td>${dayIssue}</td>
+            <td><strong>${closingVal}</strong></td>
+            <td>${esc(Array.from(sources).join(', ') || '—')}</td>
+            <td>${esc(Array.from(recipients).join(', ') || '—')}</td>
+          </tr>
+        `);
+      });
+      sumBody.innerHTML = sumRows.join('') || '<tr><td colspan="7">कोणतीही नोंद नाही</td></tr>';
+
+      const ledBody = document.querySelector('#ledgerTable tbody');
+      const dayEntries = state.ledger.filter(e => e.date === reportDate);
+      ledBody.innerHTML = dayEntries.map(e => `
+        <tr>
+          <td class="no-print"><input class="rowCheck" type="checkbox" data-id="${esc(e.entryId)}" /></td>
+          <td>${esc(e.date)}</td>
+          <td>${esc(e.type)}</td>
+          <td>${esc(e.itemName)}</td>
+          <td>${fmt(e.qty)}</td>
+          <td>${esc(e.partyName || (e.type === 'OPENING' ? 'Opening Stock' : '—'))}</td>
+          <td>${esc(e.remark || '')}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="7">या तारखेची लेजर नोंद नाही</td></tr>';
+    }
+
+    function renderClosings() {
+      const body = document.querySelector('#closingsTable tbody');
+      body.innerHTML = state.closings.map(c => `
+        <tr>
+          <td>${esc(c.closingId)}</td>
+          <td>${esc(c.date)}</td>
+          <td>${esc(c.closedBy || 'Storekeeper')}</td>
+          <td><button class="danger" onclick="onDeleteClosing('${esc(c.closingId)}','${esc(c.date)}')">Delete</button></td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">कोणतेही क्लोजिंग सेव्ह नाही</td></tr>';
+    }
+
+    document.getElementById('addOpenBtn').addEventListener('click', () => {
+      const name = document.getElementById('openItem').value.trim();
+      const unit = document.getElementById('openUnit').value.trim() || 'kg';
+      const qty = Number(document.getElementById('openQty').value || 0);
+      const date = document.getElementById('openDate').value || todayStr();
+      const source = document.getElementById('openSource').value.trim() || 'Opening Stock';
+      if (!name) return alert('वस्तूचे नाव टाका.');
+
+      const key = normKey(name);
+      const existing = state.items.find(i => i.itemKey === key);
+      if (existing) {
+        existing.openingStock = fmt(Number(existing.openingStock || 0) + qty);
+        existing.openingSource = source;
+        if (!existing.openingDate || date < existing.openingDate) existing.openingDate = date;
+      } else {
+        state.items.push({ itemKey: key, itemName: name, unit, openingStock: fmt(qty), openingSource: source, openingDate: date });
+      }
+      saveLocal();
+      renderAll();
+      document.getElementById('openItem').value = '';
+      document.getElementById('openQty').value = '';
+    });
+
+    document.getElementById('addIngBtn').addEventListener('click', () => {
+      const itemKey = document.getElementById('fIngItem').value;
+      const item = state.items.find(i => i.itemKey === itemKey);
+      const qty = Number(document.getElementById('fIngQty').value || 0);
+      if (!item) return alert('आधी Opening मध्ये कच्चा माल जोडा.');
+      if (qty <= 0) return alert('प्रमाण 0 पेक्षा जास्त असावे.');
+      const ex = draftIngredients.find(x => x.itemKey === itemKey);
+      if (ex) ex.qty = fmt(ex.qty + qty);
+      else draftIngredients.push({ itemKey, itemName: item.itemName, unit: item.unit, qty: fmt(qty) });
+      document.getElementById('fIngQty').value = '';
+      renderDraftIngredients();
+    });
+
+    document.getElementById('saveFormulaBtn').addEventListener('click', () => {
+      const name = document.getElementById('fName').value.trim();
+      const baseQty = Number(document.getElementById('fBaseQty').value || 1);
+      const unit = document.getElementById('fUnit').value.trim() || 'kg';
+      if (!name) return alert('पक्क्या मालाचे नाव टाका (उदा. शेव).');
+      if (baseQty <= 0) return alert('आधार वजन 0 पेक्षा जास्त असावे.');
+      if (!draftIngredients.length) return alert('किमान १ कच्चा माल जोडा.');
+
+      state.formulas = state.formulas || [];
+      const id = 'FRM-' + normKey(name).replace(/[^a-z0-9\u0900-\u097f]/g, '-');
+      state.formulas = state.formulas.filter(f => f.id !== id);
+      state.formulas.push({ id, name, baseQty, unit, ingredients: [...draftIngredients] });
+      draftIngredients = [];
+      document.getElementById('fName').value = '';
+      saveLocal();
+      renderAll();
+      setStatus('Formula Saved: ' + name);
+    });
+
+    function runFormulaCalc() {
+      const fId = document.getElementById('runFormulaSelect').value;
+      const targetQty = Number(document.getElementById('runQty').value || 0);
+      const date = document.getElementById('runDate').value || todayStr();
+      const formula = (state.formulas || []).find(f => f.id === fId);
+      const body = document.querySelector('#calcTable tbody');
+      if (!formula) { body.innerHTML = '<tr><td colspan="4">फॉर्म्युला निवडा</td></tr>'; lastCalculated = []; return null; }
+      if (targetQty <= 0) { body.innerHTML = '<tr><td colspan="4">उत्पादन वजन टाका</td></tr>'; lastCalculated = []; return null; }
+
+      const ratio = targetQty / Number(formula.baseQty || 1);
+      lastCalculated = formula.ingredients.map(ing => {
+        const reqQty = fmt(Number(ing.qty) * ratio);
+        const avail = getCurrentStock(ing.itemKey, date);
+        return { itemKey: ing.itemKey, itemName: ing.itemName, unit: ing.unit, reqQty, avail, ok: avail >= reqQty };
+      });
+
+      body.innerHTML = lastCalculated.map(r => `
+        <tr>
+          <td>${esc(r.itemName)} (${esc(r.unit)})</td>
+          <td><strong>${r.reqQty}</strong></td>
+          <td>${r.avail}</td>
+          <td class="${r.ok ? 'badge-ok' : 'badge-low'}">${r.ok ? 'उपलब्ध' : 'कमी स्टॉक'}</td>
+        </tr>
+      `).join('');
+      return { formula, targetQty, date };
+    }
+
+    document.getElementById('calcFormulaBtn').addEventListener('click', runFormulaCalc);
+
+    document.getElementById('issueFormulaBtn').addEventListener('click', () => {
+      const info = runFormulaCalc();
+      if (!info || !lastCalculated.length) return alert('आधी फॉर्म्युला व उत्पादन वजन टाकून मोजा.');
+      const worker = document.getElementById('runWorker').value.trim();
+      if (!worker) return alert('कारागिराचे नाव टाका (कोणाला दिला).');
+
+      lastCalculated.forEach(r => {
+        state.ledger.push({
+          entryId: 'LED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          date: info.date,
+          type: 'ISSUE',
+          itemKey: r.itemKey,
+          itemName: r.itemName,
+          qty: r.reqQty,
+          partyName: worker,
+          remark: 'Formula: ' + info.formula.name + ' (' + info.targetQty + ' ' + info.formula.unit + ')',
+          createdAt: new Date().toISOString()
+        });
+      });
+      saveLocal();
+      document.getElementById('reportDate').value = info.date;
+      renderAll();
+      runFormulaCalc();
+      setStatus('Issued for ' + info.formula.name + ' -> ' + worker);
+    });
+
+    document.getElementById('delFormulaBtn').addEventListener('click', () => {
+      const fId = document.getElementById('runFormulaSelect').value;
+      if (!fId) return;
+      state.formulas = (state.formulas || []).filter(f => f.id !== fId);
+      saveLocal();
+      renderAll();
+      document.querySelector('#calcTable tbody').innerHTML = '';
+    });
+
+    document.getElementById('addEntryBtn').addEventListener('click', () => {
+      const date = document.getElementById('entryDate').value || todayStr();
+      const type = document.getElementById('entryType').value;
+      const itemKey = document.getElementById('entryItem').value;
+      const item = state.items.find(i => i.itemKey === itemKey);
+      const qty = Number(document.getElementById('entryQty').value || 0);
+      const partyName = document.getElementById('entryParty').value.trim();
+      const remark = document.getElementById('entryRemark').value.trim();
+
+      if (!item) return alert('आधी Opening मध्ये वस्तू जोडा.');
+      if (qty <= 0) return alert('प्रमाण 0 पेक्षा जास्त असावे.');
+      if (!partyName) return alert(type === 'ISSUE' ? 'माल कोणाला दिला ते नाव टाका.' : 'माल कुठून आला ते नाव टाका.');
+
+      state.ledger.push({
+        entryId: 'LED-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        date, type, itemKey, itemName: item.itemName, qty: fmt(qty), partyName, remark,
+        createdAt: new Date().toISOString()
+      });
+      saveLocal();
+      renderAll();
+      document.getElementById('entryQty').value = '';
+      document.getElementById('entryParty').value = '';
+      document.getElementById('entryRemark').value = '';
+    });
+
+    document.getElementById('delSelectedBtn').addEventListener('click', async () => {
+      const ids = Array.from(document.querySelectorAll('.rowCheck:checked')).map(el => el.dataset.id);
+      if (!ids.length) return alert('डिलिट करण्यासाठी नोंद निवडा.');
+      state.ledger = state.ledger.filter(e => !ids.includes(e.entryId));
+      saveLocal();
+      renderAll();
+      await callGas({ action: 'deleteEntries', ids });
+    });
+
+    document.getElementById('closeDayBtn').addEventListener('click', async () => {
+      const date = document.getElementById('reportDate').value || todayStr();
+      const keeper = document.getElementById('keeperName').value.trim() || (session && session.userName) || 'Storekeeper';
+      state.keeperName = keeper;
+      const closingId = 'CLS-' + date;
+      state.closings = state.closings.filter(c => c.closingId !== closingId && c.date !== date);
+      state.closings.push({ closingId, date, closedBy: keeper, createdAt: new Date().toISOString() });
+      saveLocal();
+      renderClosings();
+      await callGas({ action: 'saveState', state });
+      setStatus('Daily Closing Saved: ' + date);
+    });
+
+    window.onDeleteClosing = async function(closingId, date) {
+      if (!session || session.role !== 'ADMIN') {
+        return alert('Daily Closing डिलिट करण्यासाठी Admin Login आवश्यक आहे.');
+      }
+      state.closings = state.closings.filter(c => c.closingId !== closingId && c.date !== date);
+      saveLocal();
+      renderClosings();
+      const res = await callGas({ action: 'deleteClosing', closingId, date });
+      setStatus(res && res.ok ? 'Deleted from Sheet' : 'Local deleted (check Sheet)');
+    };
+
+    async function callGas(body) {
+      const url = (document.getElementById('gasUrl').value || state.gasUrl || '').trim();
+      state.gasUrl = url;
+      saveLocal();
+      if (!url) return { ok: false, error: 'NO_URL' };
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(body)
+        });
+        return await resp.json();
+      } catch (e) {
+        return { ok: false, error: String(e) };
+      }
+    }
+
+    document.getElementById('pingBtn').addEventListener('click', async () => {
+      const url = (document.getElementById('gasUrl').value || '').trim();
+      state.gasUrl = url; saveLocal();
+      if (!url) return setStatus('URL रिकामी आहे');
+      const res = await callGas({ action: 'ping' });
+      setStatus(res.ok ? 'Ping OK' : 'Ping Failed: ' + res.error);
+    });
+
+    document.getElementById('pullBtn').addEventListener('click', async () => {
+      const url = (document.getElementById('gasUrl').value || '').trim();
+      if (!url) return setStatus('URL रिकामी आहे');
+      try {
+        const resp = await fetch(url + '?action=getstate');
+        const data = await resp.json();
+        if (data.ok && data.state) {
+          state = Object.assign(defaultState(), data.state, { gasUrl: url, keeperName: state.keeperName, formulas: data.state.formulas || state.formulas || [] });
+          saveLocal(); renderAll(); setStatus('Pulled from MilanBook_DB');
+        }
+      } catch (e) { setStatus('Pull Error'); }
+    });
+
+    document.getElementById('pushBtn').addEventListener('click', async () => {
+      state.gasUrl = document.getElementById('gasUrl').value.trim();
+      state.keeperName = document.getElementById('keeperName').value.trim();
+      saveLocal();
+      const res = await callGas({ action: 'saveState', state });
+      setStatus(res.ok ? 'Synced to MilanBook_DB' : 'Saved locally (' + res.error + ')');
+    });
+
+    document.getElementById('entryType').addEventListener('change', (e) => {
+      const lbl = document.getElementById('partyLabel');
+      const inp = document.getElementById('entryParty');
+      const isIssue = e.target.value === 'ISSUE';
+      lbl.firstChild.textContent = isIssue ? 'कोणाला दिला (Department / Party)' : 'कुठून आला (Supplier / Party)';
+      inp.placeholder = isIssue ? 'विभाग, कामगार किंवा कॉन्ट्रॅक्टरचे नाव' : 'सप्लायर किंवा विभागाचे नाव';
+    });
+
+    document.getElementById('reportDate').addEventListener('change', renderReport);
+    document.getElementById('langSelect').addEventListener('change', renderAll);
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+    document.getElementById('checkAll').addEventListener('change', e => {
+      document.querySelectorAll('.rowCheck').forEach(cb => cb.checked = e.target.checked);
+    });
+
+    initDates();
+    applyAuthView();
+
+    // Service Worker v7 सुरक्षित नोंदणी + अपडेट बॅनर
+    (function registerMilanBookSW() {
+      if (!('serviceWorker' in navigator)) return;
+      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (location.protocol !== 'https:' && !isLocal) return;
+
+      let refreshing = false;
+      let waitingWorker = null;
+      const bar = document.getElementById('swUpdateBar');
+      const msg = document.getElementById('swUpdateMsg');
+      const reloadBtn = document.getElementById('swReloadBtn');
+      const dismissBtn = document.getElementById('swDismissBtn');
+
+      function showUpdateBanner(worker) {
+        waitingWorker = worker;
+        if (!bar) return;
+        const lang = (document.getElementById('langSelect') && document.getElementById('langSelect').value) || 'mr';
+        msg.textContent =
+          lang === 'en' ? 'New version (v7) is available. Reload to apply.' :
+          lang === 'hi' ? 'नया वर्ज़न (v7) उपलब्ध है। अपडेट के लिए रीलोड करें।' :
+          'नवीन आवृत्ती (v7) उपलब्ध आहे. अपडेट लागू करण्यासाठी रीलोड करा.';
+        bar.style.display = 'flex';
+      }
+
+      reloadBtn.addEventListener('click', () => {
+        if (waitingWorker) waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+        else location.reload();
+      });
+      dismissBtn.addEventListener('click', () => { bar.style.display = 'none'; });
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+
+      window.addEventListener('load', async () => {
+        try {
+          const reg = await navigator.serviceWorker.register('./sw.js?v=7', { scope: './' });
+          if (reg.waiting) showUpdateBanner(reg.waiting);
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner(newWorker);
+              }
+            });
+          });
+          setInterval(() => { reg.update().catch(() => {}); }, 30 * 60 * 1000);
+        } catch (err) {
+          console.warn('SW registration skipped:', err);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
