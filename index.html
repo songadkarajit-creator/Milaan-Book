@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5c4c" />
+  <link rel="manifest" href="./manifest.json?v=10" />
+  <link rel="icon" href="./logo.png?v=10" type="image/png" />
+  <title>मिलान-बुक | Milan-Book (Yash Softek)</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --ink:#14213d; --muted:#5c677d; --brand:#0f5c4c; --line:#dce3ec; --danger:#b42318; --accent:#1d4ed8; --warn:#b54708; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif; background:var(--bg); color:var(--ink); }
+    #loginScreen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:18px; background:linear-gradient(135deg,#0f5c4c 0%,#14213d 100%); }
+    .login-card { background:#fff; width:100%; max-width:450px; border-radius:14px; padding:24px; box-shadow:0 16px 40px rgba(0,0,0,.25); display:grid; gap:13px; }
+    .login-head { text-align:center; }
+    .login-head h1 { margin:0; font-size:1.25rem; color:var(--brand); }
+    .login-head p { margin:4px 0 0; font-size:.84rem; color:var(--muted); }
+    .role-tabs { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+    .role-tab { padding:9px 6px; border:1px solid var(--line); background:#f1f5f9; color:var(--ink); border-radius:8px; font-weight:600; font-size:.83rem; cursor:pointer; }
+    .role-tab.active { background:var(--brand); color:#fff; border-color:var(--brand); }
+    #appShell { display:none; }
+    header { background:var(--brand); color:#fff; padding:14px 18px; display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; }
+    .brand h1 { margin:0; font-size:1.2rem; }
+    .brand small { opacity:.92; }
+    .controls, .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+    main { max-width:1280px; margin:16px auto; padding:0 14px 72px; display:grid; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+    .admin-card { border:2px solid var(--accent); background:#f8faff; }
+    h2 { margin:0 0 10px; font-size:1.05rem; }
+    h3 { margin:12px 0 6px; font-size:.96rem; }
+    label { font-size:.82rem; color:var(--muted); display:grid; gap:4px; }
+    input, select, button { padding:8px 10px; border-radius:7px; border:1px solid var(--line); font-size:.9rem; }
+    button { background:var(--brand); color:#fff; border:none; cursor:pointer; font-weight:600; }
+    button.secondary { background:#eef2f6; color:var(--ink); border:1px solid var(--line); }
+    button.danger { background:var(--danger); color:#fff; }
+    button.accent { background:var(--accent); color:#fff; }
+    button.warn { background:var(--warn); color:#fff; }
+    .grid-4 { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; margin-top:8px; font-size:.86rem; min-width:760px; }
+    th, td { border:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top; }
+    th { background:#f0f4f8; }
+    .status { font-size:.84rem; padding:5px 10px; border-radius:999px; background:#eef6f3; color:var(--brand); font-weight:600; }
+    .status.suspended { background:#fef3f2; color:var(--danger); }
+    .badge-low { color:#b42318; font-weight:700; }
+    .badge-ok { color:#0f5c4c; font-weight:700; }
+    .input-group { display:flex; gap:6px; }
+    .input-group input { flex:1; min-width:0; }
+    .hint { font-size:.78rem; color:var(--muted); }
+    .print-firm-header { display:none; border-bottom:2px solid #0f5c4c; padding-bottom:8px; margin-bottom:12px; }
+    .print-firm-header h2 { margin:0; font-size:1.25rem; color:#0f5c4c; }
+    .print-firm-header small { display:block; color:#333; font-size:.86rem; margin-top:2px; }
+    .sig-box { display:none; margin-top:34px; justify-content:space-between; gap:28px; }
+    .sig-line { border-top:1px solid #333; padding-top:6px; min-width:230px; text-align:center; font-size:.9rem; }
+    .slip-box { border:1px dashed var(--line); border-radius:8px; padding:12px; background:#fcfdfd; margin-top:10px; }
+    @media print {
+      header, .no-print, #loginScreen, #adminFirmPanel { display:none !important; }
+      body { background:#fff; }
+      .card { border:none; padding:0; }
+      .slip-box { border:1px solid #333; background:#fff; }
+      .print-firm-header { display:block; }
+      .sig-box { display:flex; }
+      body.print-worker-only #dailyReportCard { display:none !important; }
+      body.print-worker-only #workerIssueCard { display:block !important; }
+      body.print-worker-only #workerIssueCard .print-firm-header,
+      body.print-worker-only #workerIssueCard .sig-box { display:flex; }
+      body.print-worker-only #workerIssueCard .print-firm-header { display:block; }
+      body.print-daily-only #workerIssueCard { display:none !important; }
+      body.print-daily-only #dailyReportCard { display:block !important; }
+    }
+  </style>
+</head>
+<body>
+  <section id="loginScreen">
+    <div class="login-card">
+      <div class="login-head">
+        <h1 id="l_title">मिलान-बुक (Milan-Book)</h1>
+        <p id="l_sub">यश सोफ्टेक — इन्व्हेंटरी आणि डेली क्लोजिंग सिस्टिम</p>
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <label style="flex:1;"><span class="lbl-text" data-i18n="firmLbl">फर्म निवडा</span><select id="loginFirmSelect"></select></label>
+        <label style="width:125px;"><span class="lbl-text">Language</span>
+          <select id="loginLangSelect"><option value="mr">मराठी</option><option value="hi">हिन्दी</option><option value="en">English</option></select>
+        </label>
+      </div>
+      <div>
+        <span class="lbl-text" data-i18n="roleLbl" style="font-size:.82rem;color:var(--muted);display:block;margin-bottom:6px;">लॉगिन प्रकार:</span>
+        <div class="role-tabs">
+          <button type="button" class="role-tab active" data-role="FIRM">Firm Login</button>
+          <button type="button" class="role-tab" data-role="STORE">Storekeeper</button>
+          <button type="button" class="role-tab" data-role="ADMIN">Admin Login</button>
+        </div>
+      </div>
+      <label><span class="lbl-text" data-i18n="userLbl">वापरकर्ता नाव</span><input id="loginUserName" type="text" placeholder="उदा. फर्म मॅनेजर / स्टोरकीपर" /></label>
+      <label><span class="lbl-text" data-i18n="passLbl">पासवर्ड / Access Code</span><input id="loginPassword" type="password" placeholder="पासवर्ड टाका" /></label>
+      <div class="hint">Device ID: <b id="loginDeviceIdView">—</b></div>
+      <div class="hint">Default: Firm <b>FIRM@2026</b> • Store <b>STORE@2026</b> • Admin <b>YASH@2026</b></div>
+      <div id="loginError" style="color:var(--danger);font-size:.85rem;min-height:18px;"></div>
+      <button id="loginSubmitBtn" type="button" style="padding:11px;font-size:.98rem;">लॉगिन करा</button>
+    </div>
+  </section>
+
+  <div id="appShell">
+    <header>
+      <div class="brand">
+        <h1 id="t_title">मिलान-बुक (Milan-Book)</h1>
+        <small id="t_sub">यश सोफ्टेक — <span id="activeFirmBanner">मुख्य फर्म</span></small>
+      </div>
+      <div class="controls">
+        <select id="langSelect"><option value="mr">मराठी</option><option value="hi">हिन्दी</option><option value="en">English</option></select>
+        <span id="roleBadge" class="status">Firm</span>
+        <button id="logoutBtn" class="danger" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="adminFirmPanel" class="card admin-card no-print" style="display:none;">
+        <h2 data-i18n="admTitle">Admin Panel — Firm व्यवस्थापन, प्लॅन व Device Lock</h2>
+        <div class="grid-4">
+          <label><span class="lbl-text">फर्मचे नाव *</span><input id="newFirmName" type="text" placeholder="उदा. खान्देश ट्रेडिंग" /></label>
+          <label><span class="lbl-text">मालक / संपर्क</span><input id="newFirmOwner" type="text" /></label>
+          <label><span class="lbl-text">मोबाईल</span><input id="newFirmPhone" type="tel" /></label>
+          <label><span class="lbl-text">GSTIN</span><input id="newFirmGst" type="text" /></label>
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
+          <label><span class="lbl-text">पत्ता</span><input id="newFirmAddr" type="text" /></label>
+          <label><span class="lbl-text">Apps Script URL (/exec)</span><input id="newFirmGasUrl" type="url" /></label>
+          <label><span class="lbl-text">DB नाव</span><input id="newFirmDb" type="text" value="MilanBook_DB" /></label>
+        </div>
+        <div class="grid-4" style="margin-top:10px;">
+          <label><span class="lbl-text">प्लॅन कालावधी</span>
+            <select id="newFirmPlan">
+              <option value="1M">मासिक (1 Month)</option>
+              <option value="3M">त्रैमासिक (3 Months)</option>
+              <option value="6M">सहामाही (6 Months)</option>
+              <option value="12M" selected>वार्षिक (12 Months)</option>
+            </select>
+          </label>
+          <label><span class="lbl-text">प्लॅन शुल्क (₹)</span><input id="newFirmFee" type="number" min="0" value="999" /></label>
+          <label><span class="lbl-text">सुरुवात तारीख</span><input id="newFirmStart" type="date" /></label>
+          <label><span class="lbl-text">स्थिती</span><select id="newFirmStatus"><option value="ACTIVE">ACTIVE</option><option value="SUSPENDED">SUSPENDED</option></select></label>
+        </div>
+        <div class="grid-4" style="margin-top:10px;">
+          <label><span class="lbl-text">Device Limit (किती Devices?)</span>
+            <select id="newFirmMaxDevices">
+              <option value="1">1 Device</option>
+              <option value="2" selected>2 Devices (Mobile + Desktop)</option>
+              <option value="99">Unlimited</option>
+            </select>
+          </label>
+          <label><span class="lbl-text">Device Mode (प्रकार)</span>
+            <select id="newFirmDeviceMode">
+              <option value="BOTH" selected>Mobile + Desktop (दोन्ही)</option>
+              <option value="MOBILE_ONLY">फक्त Mobile</option>
+              <option value="DESKTOP_ONLY">फक्त Desktop</option>
+            </select>
+          </label>
+          <label><span class="lbl-text">Device Lock</span>
+            <select id="newFirmDeviceLock">
+              <option value="LOCKED" selected>LOCKED (नवीन डिव्हाइस ब्लॉक)</option>
+              <option value="UNLOCKED">UNLOCKED (नोंदणी सुरू)</option>
+            </select>
+          </label>
+          <div class="row" style="align-items:end;"><button id="clearFirmBtn" type="button" class="secondary">Clear</button></div>
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
+          <label><span class="lbl-text">Firm Password</span><div class="input-group"><input id="newFirmCode" type="text" /><button type="button" class="secondary" onclick="genCodeTo('newFirmCode','FRM')">Generate</button></div></label>
+          <label><span class="lbl-text">Storekeeper Password</span><div class="input-group"><input id="newStoreCode" type="text" /><button type="button" class="secondary" onclick="genCodeTo('newStoreCode','STR')">Generate</button></div></label>
+          <div class="row" style="align-items:end;"><button id="addFirmBtn" type="button" class="accent">+ Firm सेव्ह करा</button></div>
+        </div>
+        <div class="table-wrap"><table id="firmsTable"><thead><tr><th>Firm</th><th>Plan</th><th>Devices &amp; Lock</th><th>Codes</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+      </section>
+
+      <div id="workSections" style="display:grid;gap:14px;">
+        <section class="card no-print">
+          <div class="row" style="justify-content:space-between;"><h2 data-i18n="sync">क्लाउड सिंक (MilanBook_DB)</h2><span id="syncStatus" class="status">Ready</span></div>
+          <div class="grid-4" style="margin-top:8px;">
+            <label><span class="lbl-text">Apps Script URL</span><input id="gasUrl" type="url" /></label>
+            <label><span class="lbl-text">Active User</span><input id="keeperName" type="text" /></label>
+            <div class="row" style="align-items:end;">
+              <button id="pingBtn" type="button" class="secondary">Ping</button>
+              <button id="pullBtn" type="button" class="secondary">Pull Sheet</button>
+              <button id="pushBtn" type="button">Save &amp; Sync</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card no-print">
+          <h2 data-i18n="open">१. सुरुवातीची इन्व्हेंटरी (Opening Stock)</h2>
+          <div class="grid-4">
+            <label><span class="lbl-text">वस्तू</span><input id="openItem" type="text" placeholder="उदा. बेसन" /></label>
+            <label><span class="lbl-text">युनिट</span><input id="openUnit" type="text" value="kg" /></label>
+            <label><span class="lbl-text">प्रमाण</span><input id="openQty" type="number" step="any" min="0" /></label>
+            <label><span class="lbl-text">तारीख</span><input id="openDate" type="date" /></label>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <label style="min-width:240px;"><span class="lbl-text">कुठून आला</span><input id="openSource" type="text" value="Opening Stock" /></label>
+            <button id="addOpenBtn" type="button" style="align-self:end;">Opening जोडा</button>
+          </div>
+        </section>
+
+        <section class="card no-print">
+          <h2 data-i18n="formula">२. फॉर्म्युला / उत्पादन (उदा. शेव रेसिपी — Auto Issue)</h2>
+          <div class="grid-4">
+            <label><span class="lbl-text">पक्क्या मालाचे नाव</span><input id="fName" type="text" placeholder="उदा. शेव" /></label>
+            <label><span class="lbl-text">आधार वजन</span><input id="fBaseQty" type="number" step="any" min="0.01" value="1" /></label>
+            <label><span class="lbl-text">युनिट</span><input id="fUnit" type="text" value="kg" /></label>
+            <div class="row" style="align-items:end;"><button id="saveFormulaBtn" type="button" class="accent">फॉर्म्युला सेव्ह करा</button></div>
+          </div>
+          <h3>फॉर्म्युलामध्ये कच्चा माल जोडा:</h3>
+          <div class="grid-3">
+            <label><span class="lbl-text">कच्चा माल</span><select id="fIngItem"></select></label>
+            <label><span class="lbl-text">प्रमाण</span><input id="fIngQty" type="number" step="any" min="0.001" placeholder="उदा. 0.75" /></label>
+            <div class="row" style="align-items:end;"><button id="addIngBtn" type="button" class="secondary">+ मटेरियल जोडा</button></div>
+          </div>
+          <div class="table-wrap"><table id="draftIngTable"><thead><tr><th>कच्चा माल</th><th>प्रमाण</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+          <hr style="border:none;border-top:1px solid var(--line);margin:14px 0;" />
+          <h3>कारागिराला फॉर्म्युल्यानुसार माल मोजून द्या</h3>
+          <div class="grid-4">
+            <label><span class="lbl-text">फॉर्म्युला निवडा</span><select id="runFormulaSelect"></select></label>
+            <label><span class="lbl-text">किती पक्का माल बनवायचा?</span><input id="runQty" type="number" step="any" min="0.01" placeholder="उदा. 25" /></label>
+            <label><span class="lbl-text">कारागिराचे नाव</span><input id="runWorker" type="text" placeholder="उदा. रमेश कारागीर" /></label>
+            <label><span class="lbl-text">तारीख</span><input id="runDate" type="date" /></label>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button id="calcFormulaBtn" type="button" class="secondary">प्रमाण मोजा</button>
+            <button id="issueFormulaBtn" type="button">सर्व मटेरियल इश्यू करा</button>
+            <button id="delFormulaBtn" type="button" class="danger">निवडलेला फॉर्म्युला डिलिट</button>
+          </div>
+          <div class="table-wrap"><table id="calcTable"><thead><tr><th>कच्चा माल</th><th>आवश्यक प्रमाण</th><th>उपलब्ध स्टॉक</th><th>स्थिती</th></tr></thead><tbody></tbody></table></div>
+        </section>
+
+        <section class="card no-print">
+          <h2 data-i18n="entry">३. मॅन्युअल जमा / इश्यू नोंद (नावासह)</h2>
+          <div class="grid-4">
+            <label><span class="lbl-text">तारीख</span><input id="entryDate" type="date" /></label>
+            <label><span class="lbl-text">प्रकार</span><select id="entryType"><option value="RECEIPT">जमा (Receipt)</option><option value="ISSUE">इश्यू (Issue)</option></select></label>
+            <label><span class="lbl-text">वस्तू</span><select id="entryItem"></select></label>
+            <label><span class="lbl-text">प्रमाण</span><input id="entryQty" type="number" step="any" min="0" /></label>
+          </div>
+          <div class="grid-4" style="margin-top:10px;">
+            <label id="partyLabel"><span class="lbl-text">कुठून आला / कोणाला दिला</span><input id="entryParty" type="text" /></label>
+            <label><span class="lbl-text">नोंद</span><input id="entryRemark" type="text" /></label>
+            <div class="row" style="align-items:end;">
+              <button id="addEntryBtn" type="button">नोंद सेव्ह करा</button>
+              <button id="delSelectedBtn" type="button" class="danger">Delete Selected</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="dailyReportCard" class="card">
+          <div class="print-firm-header">
+            <h2 class="print-firm-name">मुख्य फर्म (Default Firm)</h2>
+            <small class="print-firm-meta">यश सोफ्टेक • Daily Report</small>
+          </div>
+          <div class="row no-print" style="justify-content:space-between;">
+            <h2 data-i18n="report">४. डेली रिपोर्ट (टॅली + नावे)</h2>
+            <div class="row">
+              <input id="reportDate" type="date" />
+              <button id="closeDayBtn" type="button">Daily Closing Save</button>
+              <button id="printBtn" type="button" class="secondary">Print Report</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="summaryTable"><thead><tr><th>Item</th><th>Opening</th><th>जमा</th><th>इश्यू</th><th>Closing</th><th>जमा स्रोत</th><th>इश्यू प्राप्तकर्ता</th></tr></thead><tbody></tbody></table></div>
+          <h3>दिवसाचा तपशीलवार लेजर</h3>
+          <div class="table-wrap"><table id="ledgerTable"><thead><tr><th class="no-print"><input id="checkAll" type="checkbox" /></th><th>Date</th><th>Type</th><th>Item</th><th>Qty</th><th>कुठून आला / कोणाला दिला</th><th>Remark</th></tr></thead><tbody></tbody></table></div>
+          <div class="sig-box"><div class="sig-line">Prepared By (Storekeeper)</div><div class="sig-line">Verified By (Firm / Audit)</div></div>
+        </section>
+
+        <section id="workerIssueCard" class="card">
+          <div class="print-firm-header">
+            <h2 class="print-firm-name">मुख्य फर्म (Default Firm)</h2>
+            <small class="print-firm-meta">यश सोफ्टेक • कारागीर माल इश्यू पावती</small>
+          </div>
+          <div class="row no-print" style="justify-content:space-between;">
+            <h2>५. कारागीराला दिलेला माल (Worker Issue Slip &amp; Print)</h2>
+            <div class="row">
+              <select id="workerFilter"><option value="">सर्व कारागीर (All Workers)</option></select>
+              <button id="printWorkerBtn" type="button" class="accent">Print Worker Issue</button>
+            </div>
+          </div>
+          <div class="slip-box">
+            <div class="row" style="justify-content:space-between;">
+              <div><strong>कारागीर:</strong> <span id="slipWorkerName">सर्व कारागीर</span></div>
+              <div><strong>तारीख:</strong> <span id="slipDate">—</span></div>
+            </div>
+            <div class="table-wrap">
+              <table id="workerIssueTable">
+                <thead><tr><th>Item</th><th>दिलेले प्रमाण</th><th>Unit</th><th>तपशील / फॉर्म्युला</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="sig-box">
+              <div class="sig-line">कारागिराची सही (Worker Signature)</div>
+              <div class="sig-line">स्टोअरकीपरची सही (Storekeeper Signature)</div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card no-print">
+          <h2>६. सेव्ह केलेले Daily Closings</h2>
+          <div class="table-wrap"><table id="closingsTable"><thead><tr><th>Closing ID</th><th>Date</th><th>Closed By</th><th>Action</th></tr></thead><tbody></tbody></table></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const FIRMS_KEY = 'MilanBook_Firms_v4';
+    const SESSION_KEY = 'MilanBook_Active_Session_v4';
+    const DEVICE_KEY = 'MilanBook_Device_Id_v1';
+    const ADMIN_CODE = 'YASH@2026';
+
+    const LANG = {
+      mr: { title:'मिलान-बुक (Milan-Book)', sub:'यश सोफ्टेक — ', firmLbl:'फर्म निवडा', roleLbl:'लॉगिन प्रकार:', userLbl:'वापरकर्ता नाव', passLbl:'पासवर्ड / Access Code', loginBtn:'लॉगिन करा', logoutBtn:'Logout', admTitle:'Admin Panel — Firm व्यवस्थापन, प्लॅन व Device Lock', sync:'क्लाउड सिंक (MilanBook_DB)', open:'१. सुरुवातीची इन्व्हेंटरी (Opening Stock)', formula:'२. फॉर्म्युला / उत्पादन (Auto Issue)', entry:'३. मॅन्युअल जमा / इश्यू नोंद', report:'४. डेली रिपोर्ट (टॅली + नावे)', suspended:'ही फर्म SUSPENDED आहे.', wrong:'चुकीचा पासवर्ड किंवा फर्म कोड.', devMode:'या फर्मसाठी फक्त {mode} लॉगिन परवानगी आहे.', devLimit:'Device Lock सक्रिय: कमाल {max} डिव्हाइस मर्यादा पूर्ण झाली.', expired:'या फर्मचा प्लॅन संपला आहे.' },
+      hi: { title:'मिलान-बुक (Milan-Book)', sub:'यश सॉफ्टेक — ', firmLbl:'फर्म चुनें', roleLbl:'लॉगिन प्रकार:', userLbl:'उपयोगकर्ता नाम', passLbl:'पासवर्ड / एक्सेस कोड', loginBtn:'लॉगिन करें', logoutBtn:'Logout', admTitle:'Admin Panel — Firm प्रबंधन, प्लान और Device Lock', sync:'क्लाउड सिंक (MilanBook_DB)', open:'१. शुरुआती इन्व्हेंटरी (Opening Stock)', formula:'२. फॉर्मूला / उत्पादन (Auto Issue)', entry:'३. मैनुअल आवक / जावक नोंद', report:'४. डेली रिपोर्ट (टैली + नाम)', suspended:'यह फर्म SUSPENDED है.', wrong:'गलत पासवर्ड या फर्म कोड.', devMode:'इस फर्म के लिए केवल {mode} लॉगिन की अनुमति है.', devLimit:'Device Lock सक्रिय: अधिकतम {max} डिवाइस सीमा पूरी हुई.', expired:'इस फर्म का प्लान समाप्त हो गया है.' },
+      en: { title:'Milan-Book', sub:'Yash Softek — ', firmLbl:'Select Firm', roleLbl:'Login Role:', userLbl:'User Name', passLbl:'Password / Access Code', loginBtn:'Login', logoutBtn:'Logout', admTitle:'Admin Panel — Firm Management, Plans & Device Lock', sync:'Cloud Sync (MilanBook_DB)', open:'1. Opening Stock', formula:'2. Formula / Production (Auto Issue)', entry:'3. Manual Receipt / Issue', report:'4. Daily Report (Tally + Names)', suspended:'This firm is SUSPENDED.', wrong:'Invalid password or firm code.', devMode:'Only {mode} login is allowed for this firm.', devLimit:'Device Lock active: max {max} device limit reached.', expired:'This firm plan has expired.' }
+    };
+
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const normKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g,' ');
+    const fmt = n => Math.round(Number(n || 0) * 1000) / 1000;
+    const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const addMonths = (dStr, m) => { const d = new Date((dStr || todayStr()) + 'T00:00:00'); d.setMonth(d.getMonth() + m); return d.toISOString().slice(0, 10); };
+    const planMonths = p => p === '3M' ? 3 : p === '6M' ? 6 : p === '12M' ? 12 : 1;
+
+    function getDeviceType() { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') ? 'MOBILE' : 'DESKTOP'; }
+    function getDeviceId() {
+      let id = localStorage.getItem(DEVICE_KEY);
+      if (!id) { id = (getDeviceType() === 'MOBILE' ? 'MOB-' : 'PC-') + Math.random().toString(36).slice(2, 8).toUpperCase(); localStorage.setItem(DEVICE_KEY, id); }
+      return id;
+    }
+    const DEVICE_ID = getDeviceId();
+    const DEVICE_TYPE = getDeviceType();
+
+    function defaultFirms() {
+      const s = todayStr();
+      return [{ id:'default-firm', name:'मुख्य फर्म (Default Firm)', owner:'Owner', phone:'', gst:'', address:'', dbName:'MilanBook_DB', gasUrl:'', keeperName:'Storekeeper', plan:'12M', fee:999, startDate:s, endDate:addMonths(s,12), status:'ACTIVE', firmCode:'FIRM@2026', storeCode:'STORE@2026', maxDevices:2, deviceMode:'BOTH', deviceLock:'LOCKED', allowedDevices:[] }];
+    }
+
+    let firms = (() => { try { const r = JSON.parse(localStorage.getItem(FIRMS_KEY)); return Array.isArray(r) && r.length ? r : defaultFirms(); } catch { return defaultFirms(); } })();
+    let activeFirmId = firms[0].id;
+    let selectedRole = 'FIRM';
+    let currentLang = localStorage.getItem('MilanBook_Lang') || 'mr';
+    let session = (() => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; } })();
+    let state = loadFirmState(activeFirmId);
+    let draftIngredients = [];
+    let lastCalculated = [];
+    let printMode = 'DAILY';
+
+    const saveFirms = () => localStorage.setItem(FIRMS_KEY, JSON.stringify(firms));
+    const getActiveFirm = () => firms.find(f => f.id === activeFirmId) || firms[0];
+    const firmKey = id => 'MilanBook_Firm_' + id + '_v4';
+    function loadFirmState(id) {
+      const f = firms.find(x => x.id === id) || firms[0];
+      try { return Object.assign({ gasUrl:f.gasUrl||'', keeperName:f.keeperName||'Storekeeper', items:[], ledger:[], closings:[], formulas:[] }, JSON.parse(localStorage.getItem(firmKey(id)) || '{}')); }
+      catch { return { gasUrl:f.gasUrl||'', keeperName:f.keeperName||'Storekeeper', items:[], ledger:[], closings:[], formulas:[] }; }
+    }
+    const saveState = () => localStorage.setItem(firmKey(activeFirmId), JSON.stringify(state));
+    const setStatus = m => { const el = document.getElementById('syncStatus'); if (el) el.textContent = m; };
+
+    window.genCodeTo = (id, prefix) => {
+      document.getElementById(id).value = `${prefix}-${Math.floor(1000 + Math.random()*9000)}${'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]}`;
+    };
+
+    async function callGasForUrl(url, body) {
+      const clean = String(url || '').trim();
+      if (!clean) return { ok:false, error:'NO_URL' };
+      try {
+        const r = await fetch(clean, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body) });
+        return await r.json();
+      } catch (e) {
+        return { ok:false, error:String(e) };
+      }
+    }
+
+    async function callGas(body) {
+      const url = (document.getElementById('gasUrl')?.value || state.gasUrl || getActiveFirm().gasUrl || '').trim();
+      state.gasUrl = url;
+      const f = getActiveFirm();
+      if (f && url) { f.gasUrl = url; saveFirms(); }
+      saveState();
+      return callGasForUrl(url, body);
+    }
+
+    function syncPrintHeader() {
+      const f = getActiveFirm();
+      const rDate = document.getElementById('reportDate')?.value || todayStr();
+      const meta = [];
+      if (f && f.owner) meta.push(f.owner);
+      if (f && f.phone) meta.push(f.phone);
+      if (f && f.gst) meta.push('GST: ' + f.gst);
+      if (f && f.address) meta.push(f.address);
+      if (rDate) meta.push('Date: ' + rDate);
+      meta.push('Yash Softek');
+      const title = (f && f.name) || 'Milan-Book';
+      const metaText = meta.join(' | ');
+      document.querySelectorAll('.print-firm-name').forEach(el => { el.textContent = title; });
+      document.querySelectorAll('.print-firm-meta').forEach(el => { el.textContent = metaText; });
+      document.getElementById('slipDate').textContent = rDate;
+    }
+
+    function applyLang(lang) {
+      currentLang = LANG[lang] ? lang : 'mr';
+      localStorage.setItem('MilanBook_Lang', currentLang);
+      document.documentElement.lang = currentLang;
+      const t = LANG[currentLang];
+      document.getElementById('loginLangSelect').value = currentLang;
+      document.getElementById('langSelect').value = currentLang;
+      document.getElementById('l_title').textContent = t.title;
+      document.getElementById('t_title').textContent = t.title;
+      document.getElementById('loginSubmitBtn').textContent = t.loginBtn;
+      document.getElementById('logoutBtn').textContent = t.logoutBtn;
+      document.getElementById('loginDeviceIdView').textContent = `${DEVICE_ID} (${DEVICE_TYPE})`;
+      document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.dataset.i18n; if (t[k]) el.textContent = t[k]; });
+      document.getElementById('t_sub').innerHTML = `${t.sub}<span id="activeFirmBanner">${esc(getActiveFirm().name)}</span>`;
+      if (session && session.role === 'ADMIN') renderFirms();
+      if (session && session.role !== 'ADMIN') renderWorkAll();
+    }
+
+    function renderFirmSelect() {
+      const sel = document.getElementById('loginFirmSelect');
+      sel.innerHTML = firms.map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${f.status})</option>`).join('');
+      sel.value = activeFirmId;
+    }
+
+    function renderFirms() {
+      document.querySelector('#firmsTable tbody').innerHTML = firms.map(f => {
+        const susp = f.status === 'SUSPENDED';
+        const devs = Array.isArray(f.allowedDevices) ? f.allowedDevices : [];
+        const maxD = Number(f.maxDevices || 2);
+        const lockState = f.deviceLock || 'LOCKED';
+        return `<tr>
+          <td><strong>${esc(f.name)}</strong><br/><small>${esc(f.owner||'')} ${f.phone?'• '+esc(f.phone):''}</small></td>
+          <td>${esc(f.plan)} • ₹${Number(f.fee||0)}<br/><small>${esc(f.startDate||'')} → ${esc(f.endDate||'')}</small></td>
+          <td>
+            <small>Mode: <b>${esc(f.deviceMode||'BOTH')}</b> • Limit: <b>${maxD>=99?'Unlimited':maxD}</b></small><br/>
+            <small>Lock: <b>${esc(lockState)}</b> • Registered: ${devs.length}</small><br/>
+            <small>${esc(devs.map(d => d.id).join(', ') || 'None')}</small>
+          </td>
+          <td><small>Firm: <b>${esc(f.firmCode)}</b><br/>Store: <b>${esc(f.storeCode)}</b></small></td>
+          <td><span class="status ${susp?'suspended':''}">${f.status}</span></td>
+          <td class="row">
+            <button type="button" class="${susp?'accent':'warn'}" onclick="toggleFirm('${esc(f.id)}')">${susp?'Resume':'Suspend'}</button>
+            <button type="button" class="secondary" onclick="toggleDeviceLock('${esc(f.id)}')">${lockState==='LOCKED'?'Unlock':'Lock'}</button>
+            <button type="button" class="secondary" onclick="resetFirmDevices('${esc(f.id)}')">Reset Devices</button>
+            <button type="button" class="secondary" onclick="renewFirm('${esc(f.id)}')">Renew</button>
+            <button type="button" class="secondary" onclick="switchFirm('${esc(f.id)}')">Switch</button>
+            ${firms.length>1?`<button type="button" class="danger" onclick="deleteFirm('${esc(f.id)}')">Delete</button>`:''}
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function syncFirmToSheet(firm, actionName, extra) {
+      const url = (firm.gasUrl || state.gasUrl || firms[0]?.gasUrl || '').trim();
+      if (!url) return;
+      await callGasForUrl(url, Object.assign({ action:actionName, adminCode:ADMIN_CODE, firmId:firm.id, firm }, extra || {}));
+    }
+
+    window.toggleFirm = async id => { const f = firms.find(x => x.id === id); if (!f) return; f.status = f.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED'; saveFirms(); renderFirmSelect(); renderFirms(); await syncFirmToSheet(f, 'setFirmStatus', { status:f.status }); };
+    window.toggleDeviceLock = async id => { const f = firms.find(x => x.id === id); if (!f) return; f.deviceLock = (f.deviceLock === 'LOCKED') ? 'UNLOCKED' : 'LOCKED'; saveFirms(); renderFirms(); await syncFirmToSheet(f, 'setFirmLock', { deviceLock:f.deviceLock }); };
+    window.resetFirmDevices = async id => { const f = firms.find(x => x.id === id); if (!f) return; f.allowedDevices = []; saveFirms(); renderFirms(); await syncFirmToSheet(f, 'resetFirmDevices'); };
+    window.renewFirm = async id => { const f = firms.find(x => x.id === id); if (!f) return; f.startDate = todayStr(); f.endDate = addMonths(f.startDate, planMonths(f.plan)); f.status = 'ACTIVE'; saveFirms(); renderFirms(); await syncFirmToSheet(f, 'upsertFirm'); };
+    window.switchFirm = id => { saveState(); activeFirmId = id; state = loadFirmState(id); if (session) { session.firmId = id; sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); } renderView(); };
+    window.deleteFirm = id => { if (firms.length <= 1) return; firms = firms.filter(f => f.id !== id); saveFirms(); if (activeFirmId === id) activeFirmId = firms[0].id; state = loadFirmState(activeFirmId); renderFirmSelect(); renderFirms(); };
+
+    document.getElementById('addFirmBtn').addEventListener('click', async () => {
+      const name = document.getElementById('newFirmName').value.trim(); if (!name) return alert('फर्मचे नाव टाका.');
+      const plan = document.getElementById('newFirmPlan').value;
+      const startDate = document.getElementById('newFirmStart').value || todayStr();
+      const firmCode = document.getElementById('newFirmCode').value.trim() || ('FRM-'+Math.floor(1000+Math.random()*9000));
+      const storeCode = document.getElementById('newStoreCode').value.trim() || ('STR-'+Math.floor(1000+Math.random()*9000));
+      const gasUrl = document.getElementById('newFirmGasUrl').value.trim();
+      const id = 'firm-' + Date.now();
+      const nf = { id, name, owner:document.getElementById('newFirmOwner').value.trim(), phone:document.getElementById('newFirmPhone').value.trim(), gst:document.getElementById('newFirmGst').value.trim(), address:document.getElementById('newFirmAddr').value.trim(), dbName:document.getElementById('newFirmDb').value.trim()||'MilanBook_DB', gasUrl, keeperName:'Storekeeper', plan, fee:Number(document.getElementById('newFirmFee').value||0), startDate, endDate:addMonths(startDate, planMonths(plan)), status:document.getElementById('newFirmStatus').value, maxDevices:Number(document.getElementById('newFirmMaxDevices').value||2), deviceMode:document.getElementById('newFirmDeviceMode').value, deviceLock:document.getElementById('newFirmDeviceLock').value, allowedDevices:[], firmCode, storeCode };
+      firms.push(nf); saveFirms(); activeFirmId = id; state = loadFirmState(id); saveState(); renderFirmSelect(); renderFirms();
+      await syncFirmToSheet(nf, 'upsertFirm');
+      alert(`Firm तयार!\nFirm Code: ${firmCode}\nStore Code: ${storeCode}`);
+    });
+
+    document.getElementById('clearFirmBtn').addEventListener('click', () => {
+      ['newFirmName','newFirmOwner','newFirmPhone','newFirmGst','newFirmAddr','newFirmGasUrl','newFirmCode','newStoreCode'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('newFirmStart').value = todayStr();
+    });
+
+    document.querySelectorAll('.role-tab').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('.role-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active'); selectedRole = btn.dataset.role; document.getElementById('loginError').textContent = '';
+    }));
+
+    document.getElementById('loginFirmSelect').addEventListener('change', e => { activeFirmId = e.target.value; state = loadFirmState(activeFirmId); });
+
+    function checkLocalDeviceAccess(firm) {
+      const t = LANG[currentLang];
+      const mode = firm.deviceMode || 'BOTH';
+      if (mode === 'MOBILE_ONLY' && DEVICE_TYPE !== 'MOBILE') return t.devMode.replace('{mode}', 'MOBILE');
+      if (mode === 'DESKTOP_ONLY' && DEVICE_TYPE !== 'DESKTOP') return t.devMode.replace('{mode}', 'DESKTOP');
+      firm.allowedDevices = Array.isArray(firm.allowedDevices) ? firm.allowedDevices : [];
+      const exists = firm.allowedDevices.some(d => d.id === DEVICE_ID);
+      const maxD = Number(firm.maxDevices || 2);
+      if (!exists) {
+        if ((firm.deviceLock || 'LOCKED') === 'LOCKED' && maxD < 99 && firm.allowedDevices.length >= maxD) return t.devLimit.replace('{max}', String(maxD));
+        firm.allowedDevices.push({ id: DEVICE_ID, type: DEVICE_TYPE, addedAt: todayStr() });
+        saveFirms();
+      }
+      return '';
+    }
+
+    document.getElementById('loginSubmitBtn').addEventListener('click', async () => {
+      const t = LANG[currentLang]; const firm = getActiveFirm();
+      const pass = document.getElementById('loginPassword').value.trim();
+      const userName = document.getElementById('loginUserName').value.trim();
+      const errEl = document.getElementById('loginError');
+      errEl.textContent = '';
+      if (selectedRole !== 'ADMIN' && firm.status === 'SUSPENDED') { errEl.textContent = t.suspended; return; }
+      const expected = selectedRole === 'ADMIN' ? ADMIN_CODE : (selectedRole === 'FIRM' ? firm.firmCode : firm.storeCode);
+      if (pass !== expected) { errEl.textContent = t.wrong; return; }
+      if (selectedRole !== 'ADMIN') {
+        const gasUrl = (firm.gasUrl || state.gasUrl || '').trim();
+        if (gasUrl) {
+          const chk = await callGasForUrl(gasUrl, { action:'checkDevice', firmId:firm.id, role:selectedRole, password:pass, deviceId:DEVICE_ID, deviceType:DEVICE_TYPE });
+          if (chk && chk.ok && chk.allowed === false) {
+            if (chk.error === 'DEVICE_LIMIT_REACHED') errEl.textContent = t.devLimit.replace('{max}', String(chk.maxDevices || firm.maxDevices || 2));
+            else if (chk.error === 'DEVICE_MODE_MOBILE_ONLY') errEl.textContent = t.devMode.replace('{mode}', 'MOBILE');
+            else if (chk.error === 'DEVICE_MODE_DESKTOP_ONLY') errEl.textContent = t.devMode.replace('{mode}', 'DESKTOP');
+            else if (chk.error === 'FIRM_SUSPENDED') errEl.textContent = t.suspended;
+            else if (chk.error === 'PLAN_EXPIRED') errEl.textContent = t.expired;
+            else errEl.textContent = chk.error || t.wrong;
+            return;
+          }
+          if (chk && Array.isArray(chk.allowedDevices)) { firm.allowedDevices = chk.allowedDevices; saveFirms(); }
+        }
+        const localErr = checkLocalDeviceAccess(firm);
+        if (localErr) { errEl.textContent = localErr; return; }
+      }
+      document.getElementById('loginPassword').value = '';
+      session = { role:selectedRole, firmId:firm.id, userName:userName||selectedRole, deviceId:DEVICE_ID };
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      renderView();
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => { session = null; sessionStorage.removeItem(SESSION_KEY); renderView(); });
+
+    function getAllDates() {
+      const s = new Set();
+      (state.items||[]).forEach(it => it.openingDate && s.add(it.openingDate));
+      (state.ledger||[]).forEach(e => e.date && s.add(e.date));
+      const r = document.getElementById('reportDate').value; if (r) s.add(r);
+      return Array.from(s).sort();
+    }
+    const sumLedger = (k,d,t) => (state.ledger||[]).filter(e => e.itemKey===k && e.date===d && e.type===t).reduce((a,e)=>a+Number(e.qty||0),0);
+    function computePrev(k, targetDate, dates) {
+      const it = (state.items||[]).find(i => i.itemKey===k); const op = it ? Number(it.openingStock||0) : 0;
+      let inc = false, bal = 0;
+      for (const d of dates) { if (d >= targetDate) break; const dayOp = (!inc && it && it.openingDate && it.openingDate<=d) ? op : 0; if (dayOp>0) inc = true; bal = bal + dayOp + sumLedger(k,d,'RECEIPT') - sumLedger(k,d,'ISSUE'); }
+      return { balance:bal, openingIncluded:inc };
+    }
+    function getStock(k, d) {
+      const it = (state.items||[]).find(i => i.itemKey===k); if (!it) return 0;
+      const prev = computePrev(k, d, getAllDates());
+      const isOpenDay = !prev.openingIncluded && Number(it.openingStock||0)>0 && (!it.openingDate || it.openingDate<=d);
+      return fmt((isOpenDay?Number(it.openingStock||0):prev.balance) + sumLedger(k,d,'RECEIPT') - sumLedger(k,d,'ISSUE'));
+    }
+
+    function renderDraftIng() {
+      document.querySelector('#draftIngTable tbody').innerHTML = draftIngredients.map((ing,idx) => `<tr><td>${esc(ing.itemName)}</td><td>${fmt(ing.qty)}</td><td><button type="button" class="danger" onclick="rmDraft(${idx})">हटवा</button></td></tr>`).join('') || '<tr><td colspan="3">—</td></tr>';
+    }
+    window.rmDraft = idx => { draftIngredients.splice(idx,1); renderDraftIng(); };
+
+    function renderClosings() {
+      document.querySelector('#closingsTable tbody').innerHTML = (state.closings||[]).map(c => `<tr><td>${esc(c.closingId)}</td><td>${esc(c.date)}</td><td>${esc(c.closedBy)}</td><td><button class="danger" onclick="delClosing('${esc(c.closingId)}','${esc(c.date)}')">Delete</button></td></tr>`).join('') || '<tr><td colspan="4">—</td></tr>';
+    }
+
+    function renderWorkerIssueSlip() {
+      const rDate = document.getElementById('reportDate').value || todayStr();
+      const dayIssues = (state.ledger||[]).filter(e => e.date === rDate && e.type === 'ISSUE');
+      const workers = Array.from(new Set(dayIssues.map(e => (e.partyName || '').trim()).filter(Boolean)));
+      const sel = document.getElementById('workerFilter');
+      const prev = sel.value;
+      sel.innerHTML = '<option value="">सर्व कारागीर (All Workers)</option>' + workers.map(w => `<option value="${esc(w)}">${esc(w)}</option>`).join('');
+      if (workers.includes(prev)) sel.value = prev;
+      const chosen = sel.value;
+      const rows = chosen ? dayIssues.filter(e => (e.partyName || '').trim() === chosen) : dayIssues;
+      document.getElementById('slipWorkerName').textContent = chosen || (workers.length ? workers.join(', ') : 'सर्व कारागीर');
+      document.getElementById('slipDate').textContent = rDate;
+      document.querySelector('#workerIssueTable tbody').innerHTML = rows.map(e => {
+        const it = (state.items||[]).find(i => i.itemKey === e.itemKey);
+        return `<tr><td>${esc(e.itemName)}</td><td><strong>${fmt(e.qty)}</strong></td><td>${esc((it && it.unit) || 'kg')}</td><td>${esc(e.partyName || '—')} ${e.remark ? '• ' + esc(e.remark) : ''}</td></tr>`;
+      }).join('') || '<tr><td colspan="4">या तारखेला कारागीराला दिलेला माल नाही.</td></tr>';
+    }
+
+    function renderReport() {
+      const rDate = document.getElementById('reportDate').value || todayStr();
+      const dates = getAllDates();
+      document.querySelector('#summaryTable tbody').innerHTML = (state.items||[]).map(it => {
+        const prev = computePrev(it.itemKey, rDate, dates);
+        const isOpenDay = !prev.openingIncluded && Number(it.openingStock||0)>0 && (!it.openingDate || it.openingDate<=rDate);
+        const op = fmt(isOpenDay ? Number(it.openingStock||0) : prev.balance);
+        const rec = fmt(sumLedger(it.itemKey, rDate, 'RECEIPT')); const iss = fmt(sumLedger(it.itemKey, rDate, 'ISSUE'));
+        const src = new Set(); if (isOpenDay && op>0) src.add(it.openingSource||'Opening Stock');
+        (state.ledger||[]).filter(e=>e.itemKey===it.itemKey&&e.date===rDate&&e.type==='RECEIPT').forEach(e=>src.add(e.partyName||'Receipt'));
+        const dst = new Set();
+        (state.ledger||[]).filter(e=>e.itemKey===it.itemKey&&e.date===rDate&&e.type==='ISSUE').forEach(e=>dst.add(e.partyName||'Issue'));
+        return `<tr><td>${esc(it.itemName)}</td><td>${op}</td><td>${rec}</td><td>${iss}</td><td><strong>${fmt(op+rec-iss)}</strong></td><td>${esc(Array.from(src).join(', ')||'—')}</td><td>${esc(Array.from(dst).join(', ')||'—')}</td></tr>`;
+      }).join('') || '<tr><td colspan="7">—</td></tr>';
+
+      document.querySelector('#ledgerTable tbody').innerHTML = (state.ledger||[]).filter(e=>e.date===rDate).map(e =>
+        `<tr><td class="no-print"><input class="rowCheck" type="checkbox" data-id="${esc(e.entryId)}" /></td><td>${esc(e.date)}</td><td>${esc(e.type)}</td><td>${esc(e.itemName)}</td><td>${fmt(e.qty)}</td><td>${esc(e.partyName||'—')}</td><td>${esc(e.remark||'')}</td></tr>`
+      ).join('') || '<tr><td colspan="7">—</td></tr>';
+
+      renderWorkerIssueSlip();
+    }
+
+    function renderWorkAll() {
+      const opts = (state.items||[]).map(it => `<option value="${esc(it.itemKey)}">${esc(it.itemName)} (${esc(it.unit)})</option>`).join('');
+      ['entryItem','fIngItem'].forEach(id => { const el = document.getElementById(id); const c = el.value; el.innerHTML = opts; if (c) el.value = c; });
+      const fs = document.getElementById('runFormulaSelect'); const cf = fs.value;
+      fs.innerHTML = (state.formulas||[]).map(f => `<option value="${esc(f.id)}">${esc(f.name)} (${f.baseQty} ${esc(f.unit)})</option>`).join('');
+      if (cf) fs.value = cf;
+      renderDraftIng(); renderReport(); renderClosings();
+    }
+
+    document.getElementById('addOpenBtn').addEventListener('click', () => {
+      const name = document.getElementById('openItem').value.trim(); if (!name) return alert('वस्तूचे नाव टाका.');
+      const key = normKey(name); const qty = Number(document.getElementById('openQty').value||0);
+      const ex = state.items.find(i => i.itemKey===key);
+      if (ex) ex.openingStock = fmt(Number(ex.openingStock||0)+qty);
+      else state.items.push({ itemKey:key, itemName:name, unit:document.getElementById('openUnit').value||'kg', openingStock:qty, openingSource:document.getElementById('openSource').value||'Opening Stock', openingDate:document.getElementById('openDate').value||todayStr() });
+      saveState(); renderWorkAll();
+    });
+
+    document.getElementById('addIngBtn').addEventListener('click', () => {
+      const it = state.items.find(i=>i.itemKey===document.getElementById('fIngItem').value); const q = Number(document.getElementById('fIngQty').value||0);
+      if (!it || q<=0) return alert('मटेरियल व प्रमाण टाका.');
+      const ex = draftIngredients.find(x=>x.itemKey===it.itemKey); if (ex) ex.qty = fmt(ex.qty+q); else draftIngredients.push({ itemKey:it.itemKey, itemName:it.itemName, unit:it.unit, qty:fmt(q) });
+      document.getElementById('fIngQty').value = ''; renderDraftIng();
+    });
+
+    document.getElementById('saveFormulaBtn').addEventListener('click', () => {
+      const name = document.getElementById('fName').value.trim(); if (!name || !draftIngredients.length) return alert('फॉर्म्युला नाव व मटेरियल टाका.');
+      const id = 'FRM-' + normKey(name).replace(/[^a-z0-9\u0900-\u097f]/g,'-');
+      state.formulas = (state.formulas||[]).filter(f=>f.id!==id).concat([{ id, name, baseQty:Number(document.getElementById('fBaseQty').value||1), unit:document.getElementById('fUnit').value||'kg', ingredients:[...draftIngredients] }]);
+      draftIngredients = []; document.getElementById('fName').value = ''; saveState(); renderWorkAll(); setStatus('Formula Saved');
+    });
+
+    function calcFormula() {
+      const f = (state.formulas||[]).find(x=>x.id===document.getElementById('runFormulaSelect').value);
+      const tq = Number(document.getElementById('runQty').value||0); const d = document.getElementById('runDate').value||todayStr();
+      if (!f || tq<=0) return null;
+      const ratio = tq / Number(f.baseQty||1);
+      lastCalculated = f.ingredients.map(ing => { const reqQty = fmt(Number(ing.qty)*ratio); const avail = getStock(ing.itemKey, d); return { ...ing, reqQty, avail, ok:avail>=reqQty }; });
+      document.querySelector('#calcTable tbody').innerHTML = lastCalculated.map(r => `<tr><td>${esc(r.itemName)}</td><td><strong>${r.reqQty}</strong></td><td>${r.avail}</td><td class="${r.ok?'badge-ok':'badge-low'}">${r.ok?'OK':'LOW'}</td></tr>`).join('');
+      return { f, tq, d };
+    }
+    document.getElementById('calcFormulaBtn').addEventListener('click', calcFormula);
+    document.getElementById('issueFormulaBtn').addEventListener('click', () => {
+      const info = calcFormula(); const worker = document.getElementById('runWorker').value.trim(); if (!info || !worker) return alert('मोजणी व कारागिराचे नाव टाका.');
+      lastCalculated.forEach(r => state.ledger.push({ entryId:'LED-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), date:info.d, type:'ISSUE', itemKey:r.itemKey, itemName:r.itemName, qty:r.reqQty, partyName:worker, remark:'Formula: '+info.f.name+' ('+info.tq+')', createdAt:new Date().toISOString() }));
+      saveState(); document.getElementById('reportDate').value = info.d; document.getElementById('workerFilter').value = worker; renderWorkAll(); setStatus('Formula Issued');
+    });
+    document.getElementById('delFormulaBtn').addEventListener('click', () => { state.formulas = (state.formulas||[]).filter(f=>f.id!==document.getElementById('runFormulaSelect').value); saveState(); renderWorkAll(); });
+
+    document.getElementById('addEntryBtn').addEventListener('click', () => {
+      const it = state.items.find(i=>i.itemKey===document.getElementById('entryItem').value); const q = Number(document.getElementById('entryQty').value||0); const p = document.getElementById('entryParty').value.trim();
+      if (!it || q<=0 || !p) return alert('वस्तू, प्रमाण व नाव टाका.');
+      state.ledger.push({ entryId:'LED-'+Date.now()+'-'+Math.random().toString(36).slice(2,6), date:document.getElementById('entryDate').value||todayStr(), type:document.getElementById('entryType').value, itemKey:it.itemKey, itemName:it.itemName, qty:fmt(q), partyName:p, remark:document.getElementById('entryRemark').value.trim(), createdAt:new Date().toISOString() });
+      saveState(); renderWorkAll();
+    });
+
+    document.getElementById('delSelectedBtn').addEventListener('click', async () => {
+      const ids = Array.from(document.querySelectorAll('.rowCheck:checked')).map(el=>el.dataset.id); if (!ids.length) return;
+      state.ledger = state.ledger.filter(e=>!ids.includes(e.entryId)); saveState(); renderWorkAll(); await callGas({ action:'deleteEntries', ids });
+    });
+
+    document.getElementById('closeDayBtn').addEventListener('click', async () => {
+      const d = document.getElementById('reportDate').value||todayStr(); const id = 'CLS-'+d;
+      state.closings = (state.closings||[]).filter(c=>c.closingId!==id&&c.date!==d).concat([{ closingId:id, date:d, closedBy:document.getElementById('keeperName').value.trim()||'Storekeeper', createdAt:new Date().toISOString() }]);
+      saveState(); renderClosings(); await callGas({ action:'saveState', state }); setStatus('Closing Saved: '+d);
+    });
+
+    window.delClosing = async (id, d) => {
+      state.closings = (state.closings||[]).filter(c=>c.closingId!==id&&c.date!==d); saveState(); renderClosings();
+      const res = await callGas({ action:'deleteClosing', closingId:id, date:d }); setStatus(res&&res.ok?'Deleted':'Local deleted');
+    };
+
+    document.getElementById('pingBtn').addEventListener('click', async () => { const r = await callGas({ action:'ping' }); setStatus(r.ok?'Ping OK':'Ping Failed: '+r.error); });
+    document.getElementById('pullBtn').addEventListener('click', async () => {
+      const url = document.getElementById('gasUrl').value.trim(); if (!url) return;
+      const r = await fetch(url+'?action=getstate'); const d = await r.json();
+      if (d.ok && d.state) { state = Object.assign({ gasUrl:url, keeperName:state.keeperName, items:[], ledger:[], closings:[], formulas:[] }, d.state); saveState(); renderWorkAll(); setStatus('Pulled'); }
+    });
+    document.getElementById('pushBtn').addEventListener('click', async () => {
+      state.gasUrl = document.getElementById('gasUrl').value.trim(); state.keeperName = document.getElementById('keeperName').value.trim();
+      saveState(); const r = await callGas({ action:'saveState', state }); setStatus(r.ok?'Synced':'Local only');
+    });
+
+    function renderView() {
+      renderFirmSelect();
+      const loginEl = document.getElementById('loginScreen'); const appEl = document.getElementById('appShell');
+      if (session && session.role) {
+        if (session.firmId && firms.some(f=>f.id===session.firmId)) { activeFirmId = session.firmId; state = loadFirmState(activeFirmId); }
+        loginEl.style.display = 'none'; appEl.style.display = 'block';
+        const isAdmin = session.role === 'ADMIN';
+        document.getElementById('adminFirmPanel').style.display = isAdmin ? 'block' : 'none';
+        document.getElementById('workSections').style.display = isAdmin ? 'none' : 'grid';
+        document.getElementById('roleBadge').textContent = isAdmin ? 'Admin' : (session.role==='FIRM'?'Firm Login':'Storekeeper');
+        document.getElementById('gasUrl').value = state.gasUrl || ''; document.getElementById('keeperName').value = state.keeperName || '';
+      } else { loginEl.style.display = 'flex'; appEl.style.display = 'none'; }
+      applyLang(currentLang);
+      syncPrintHeader();
+    }
+
+    function triggerPrint(mode) {
+      printMode = mode;
+      syncPrintHeader();
+      document.body.classList.remove('print-daily-only', 'print-worker-only');
+      document.body.classList.add(mode === 'WORKER' ? 'print-worker-only' : 'print-daily-only');
+      window.print();
+      setTimeout(() => document.body.classList.remove('print-daily-only', 'print-worker-only'), 500);
+    }
+
+    document.getElementById('loginLangSelect').addEventListener('change', e => applyLang(e.target.value));
+    document.getElementById('langSelect').addEventListener('change', e => applyLang(e.target.value));
+    document.getElementById('reportDate').addEventListener('change', () => { renderReport(); syncPrintHeader(); });
+    document.getElementById('workerFilter').addEventListener('change', renderWorkerIssueSlip);
+    document.getElementById('printBtn').addEventListener('click', () => triggerPrint('DAILY'));
+    document.getElementById('printWorkerBtn').addEventListener('click', () => triggerPrint('WORKER'));
+    window.addEventListener('beforeprint', syncPrintHeader);
+    document.getElementById('checkAll').addEventListener('change', e => document.querySelectorAll('.rowCheck').forEach(c=>c.checked=e.target.checked));
+    ['openDate','entryDate','reportDate','runDate','newFirmStart'].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = todayStr(); });
+    renderView();
+  </script>
+</body>
+</html>
